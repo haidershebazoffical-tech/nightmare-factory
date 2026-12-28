@@ -1,5 +1,6 @@
 """Render six procedural 3D horror keyframes with Blender in background mode."""
 import json
+import math
 import sys
 from pathlib import Path
 import bpy
@@ -113,10 +114,10 @@ def build_scene(index, destination, frame_count=24):
     head = sphere("Daniel head", (-0.45, -0.05, 1.92), (0.42, 0.38, 0.5), skin)
     hair_obj = sphere("Daniel hair", (-0.45, -0.01, 2.23), (0.43, 0.39, 0.26), hair)
     torso = sphere("Daniel torso", (-0.45, 0.0, 1.15), (0.55, 0.32, 0.72), fabric)
-    cylinder_between("Daniel left arm", (-0.86, 0.0, 1.55), (-1.05, -0.05, 0.85), 0.13, fabric)
-    cylinder_between("Daniel right arm", (-0.05, 0.0, 1.55), (0.12, -0.25, 1.05), 0.13, fabric)
-    sphere("Daniel left hand", (-1.05, -0.05, 0.82), (0.13, 0.12, 0.15), skin)
-    sphere("Daniel right hand", (0.12, -0.25, 1.04), (0.13, 0.12, 0.15), skin)
+    left_arm = cylinder_between("Daniel left arm", (-0.86, 0.0, 1.55), (-1.05, -0.05, 0.85), 0.13, fabric)
+    right_arm = cylinder_between("Daniel right arm", (-0.05, 0.0, 1.55), (0.12, -0.25, 1.05), 0.13, fabric)
+    left_hand = sphere("Daniel left hand", (-1.05, -0.05, 0.82), (0.13, 0.12, 0.15), skin)
+    right_hand = sphere("Daniel right hand", (0.12, -0.25, 1.04), (0.13, 0.12, 0.15), skin)
     left_eye = sphere("Daniel left eye", (-0.59, -0.395, 1.99), (0.045, 0.025, 0.06), eye)
     right_eye = sphere("Daniel right eye", (-0.31, -0.395, 1.99), (0.045, 0.025, 0.06), eye)
     mouth = sphere("Daniel mouth", (-0.45, -0.415, 1.77), (0.075, 0.025, 0.025), black)
@@ -124,8 +125,8 @@ def build_scene(index, destination, frame_count=24):
     right_brow = sphere("Daniel right eyebrow", (-0.31, -0.405, 2.09), (0.09, 0.025, 0.025), hair)
 
     # Phone in foreground, with a scene-dependent screen message.
-    cube("Phone body", (1.25, -1.05, 0.12), (0.48, 0.78, 0.09), black, 0.06)
-    cube("Phone display", (1.25, -1.05, 0.17), (0.39, 0.65, 0.018), screen)
+    phone = cube("Phone body", (1.25, -1.05, 0.12), (0.48, 0.78, 0.09), black, 0.06)
+    phone_screen = cube("Phone display", (1.25, -1.05, 0.17), (0.39, 0.65, 0.018), screen)
     if index == 0:
         add_text("03:00", (1.08, -0.73, 0.19), 0.09, eye)
     elif index >= 3:
@@ -191,46 +192,76 @@ def build_scene(index, destination, frame_count=24):
     scene.camera.data.dof.focus_object = bpy.data.objects.get("Daniel head")
     scene.camera.data.dof.aperture_fstop = 3.2
 
-    # Real keyframed motion: a slow camera push, Daniel reacting, and the entity closing in.
-    middle_frame = max(2, frame_count // 2)
-    for frame, offset in ((1, 0.0), (middle_frame, 0.10), (frame_count, 0.28)):
+    # Multi-beat character acting, phone vibration, creature movement and camera language.
+    key_frames = sorted(set([1, max(2, frame_count // 4), max(3, frame_count // 2),
+                             max(4, (frame_count * 3) // 4), frame_count]))
+    for beat, frame in enumerate(key_frames):
         scene.frame_set(frame)
-        camera.location = (offset * 0.25, -7.5 + offset, 2.7 + offset * 0.08)
-        point_camera(camera, (0.0, 1.0, 1.65))
+        progress = (frame - 1) / max(1, frame_count - 1)
+        camera.location = (0.10 * math.sin(progress * 6.28), -7.5 + 0.62 * progress,
+                           2.7 + 0.10 * progress + 0.035 * math.sin(progress * 12.56))
+        point_camera(camera, (-0.10 + 0.10 * progress, 1.0, 1.65 + 0.08 * progress))
         camera.keyframe_insert(data_path="location")
         camera.keyframe_insert(data_path="rotation_euler")
-        head.rotation_euler[2] = 0.0 if frame == 1 else (0.10 if frame == 60 else -0.24)
-        head.location.z = 1.92 if frame == 1 else (1.96 if frame == middle_frame else 1.88)
+
+        head.rotation_euler[2] = [0.0, 0.12, -0.08, -0.30, -0.48][beat]
+        head.rotation_euler[0] = [0.0, 0.02, -0.04, 0.08, 0.14][beat]
+        head.location.z = [1.92, 1.94, 1.90, 1.84, 1.88][beat]
         head.keyframe_insert(data_path="rotation_euler")
         head.keyframe_insert(data_path="location")
         hair_obj.rotation_euler = head.rotation_euler
         hair_obj.location.z = head.location.z + 0.31
         hair_obj.keyframe_insert(data_path="rotation_euler")
         hair_obj.keyframe_insert(data_path="location")
-        torso.location.z = 1.15 + (0.025 if frame == middle_frame else 0.0)
+
+        torso.location.z = [1.15, 1.18, 1.12, 1.05, 1.10][beat]
+        torso.rotation_euler[1] = [0.0, 0.03, -0.04, 0.10, 0.16][beat]
         torso.keyframe_insert(data_path="location")
-        # A visible reaction: eyelids narrow and the mouth opens as Daniel notices the entity.
-        eye_scale = (0.045, 0.025, 0.06) if frame == 1 else ((0.045, 0.025, 0.035) if frame == middle_frame else (0.045, 0.025, 0.06))
+        torso.keyframe_insert(data_path="rotation_euler")
+        left_arm.rotation_euler[1] = [0.0, -0.08, 0.12, 0.30, 0.18][beat]
+        right_arm.rotation_euler[1] = [0.0, 0.10, -0.15, -0.38, -0.20][beat]
+        left_arm.keyframe_insert(data_path="rotation_euler")
+        right_arm.keyframe_insert(data_path="rotation_euler")
+        left_hand.location.z = [0.82, 0.88, 0.80, 0.95, 1.02][beat]
+        right_hand.location.z = [1.04, 1.10, 1.00, 1.18, 1.25][beat]
+        left_hand.keyframe_insert(data_path="location")
+        right_hand.keyframe_insert(data_path="location")
+
+        eye_scale = (0.045, 0.025, 0.06) if beat in (0, 4) else (0.045, 0.025, 0.035)
         left_eye.scale = eye_scale
         right_eye.scale = eye_scale
         left_eye.keyframe_insert(data_path="scale")
         right_eye.keyframe_insert(data_path="scale")
-        mouth.scale = (0.075, 0.025, 0.025 if frame != frame_count else 0.095)
+        mouth.scale = (0.075, 0.025, [0.025, 0.035, 0.045, 0.095, 0.12][beat])
         mouth.keyframe_insert(data_path="scale")
-        left_brow.rotation_euler[1] = 0.0 if frame == 1 else (0.12 if frame == frame_count else 0.04)
-        right_brow.rotation_euler[1] = 0.0 if frame == 1 else (-0.12 if frame == frame_count else -0.04)
+        left_brow.rotation_euler[1] = [0.0, 0.04, 0.08, 0.16, 0.22][beat]
+        right_brow.rotation_euler[1] = [0.0, -0.04, -0.08, -0.16, -0.22][beat]
         left_brow.keyframe_insert(data_path="rotation_euler")
         right_brow.keyframe_insert(data_path="rotation_euler")
+
+        phone.rotation_euler[2] = [0.0, 0.035, -0.035, 0.025, 0.0][beat]
+        phone.keyframe_insert(data_path="rotation_euler")
+        phone_screen.location.z = [0.17, 0.18, 0.16, 0.19, 0.17][beat]
+        phone_screen.keyframe_insert(data_path="location")
+
         if shadow_parts:
             for part in shadow_parts:
-                part.location.y = 1.9 - (frame - 1) / max(1, frame_count - 1) * (0.65 + 0.12 * (index - 3))
+                part.location.y = 1.9 - progress * (0.95 + 0.16 * (index - 3))
+                part.rotation_euler[2] = progress * 0.28
                 part.keyframe_insert(data_path="location")
-                part.rotation_euler[2] = (frame - 1) / max(1, frame_count - 1) * 0.16
                 part.keyframe_insert(data_path="rotation_euler")
-        fill.data.energy = 35 if frame == 1 else (12 if frame == middle_frame else 55)
+
+        fill.data.energy = [35, 18, 48, 10, 72][beat]
         fill.data.keyframe_insert(data_path="energy")
-        key.data.energy = 420 if frame != middle_frame else 260
+        key.data.energy = [420, 300, 460, 190, 520][beat]
         key.data.keyframe_insert(data_path="energy")
+
+    for obj in bpy.data.objects:
+        animation = obj.animation_data
+        if animation and animation.action:
+            for fcurve in animation.action.fcurves:
+                for point in fcurve.keyframe_points:
+                    point.interpolation = "BEZIER"
 
     # Blender uses smooth Bezier interpolation for inserted keyframes by default.
     destination.parent.mkdir(parents=True, exist_ok=True)
