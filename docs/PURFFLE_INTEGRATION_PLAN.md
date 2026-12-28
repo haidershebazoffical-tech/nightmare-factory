@@ -63,3 +63,14 @@ Keep Nightmare Factory as the orchestrator and 3D horror renderer. Integrate sel
 - No public posts or social account connections.
 - No paid APIs, subscriptions, hosting, or relay services.
 - No claim that the final system can run 24/7 at zero cost.
+
+
+## Integration milestone — audio and captions
+
+- Imported PurffleShorts 3.1.0 source is isolated under `vendor/purffle_shorts/`.
+- `nightmare_audio.py` is the narrow adapter boundary for the upstream SFX synthesizer and word-caption timing utilities.
+- `video_renderer.py` now mixes a separate Purffle-generated effects track into both the Blender-frame and still-image render paths.
+- `mvp_renderer.py` uses the same effects track and word-timed caption generation.
+- Existing Nightmare Factory Edge TTS voice selection and original story manifests remain authoritative; no upstream LLM, translation, publishing, or credential paths are enabled.
+- New tests cover effects WAV generation and word-timed caption offsets.
+- CI is being rerun against the updated draft PR. No rendered MP4 has been produced by this integration commit yet.
