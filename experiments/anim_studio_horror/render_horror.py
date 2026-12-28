@@ -263,7 +263,8 @@ def make_scene():
     scene = bpy.context.scene
     scene.frame_start, scene.frame_end, scene.render.fps = 1, FRAMES, FPS
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
-    scene.eevee.taa_render_samples = 32 if hasattr(scene, "eevee") else 16
+    if hasattr(scene, "eevee"):
+        scene.eevee.taa_render_samples = 32
     scene.render.resolution_x, scene.render.resolution_y = W, H
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
