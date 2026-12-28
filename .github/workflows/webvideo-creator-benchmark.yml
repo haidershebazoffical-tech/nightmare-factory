@@ -20,6 +20,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -29,6 +33,15 @@ jobs:
       - name: Install dependencies
         working-directory: experiments/webvideo_creator
         run: npm install --no-audit --no-fund
+      - name: Install procedural audio dependencies
+        run: python -m pip install --disable-pip-version-check numpy scipy soundfile
+      - name: Checkout pinned audio engines
+        run: |
+          mkdir -p vendor/audio
+          git clone --depth 1 https://github.com/bassimatte/glorb.git vendor/audio/glorb
+          git -C vendor/audio/glorb checkout b9feea8020ea9cec8abc6bc85a842aff7ad38304
+          git clone --depth 1 https://github.com/JesseRWeigel/sfxforge.git vendor/audio/sfxforge
+          git -C vendor/audio/sfxforge checkout 978dcf04c9455e70316feb31ec6f5a8038a04f26
       - name: Install FFmpeg
         run: |
           sudo apt-get update
@@ -41,13 +54,18 @@ jobs:
         working-directory: experiments/webvideo_creator
         run: |
           mkdir -p ../../output/videos
-          node render_benchmark.mjs --duration 60000 --width 720 --height 1280 --fps 30 --output ../../output/videos/webvideo_creator_benchmark.mp4
-          test -s ../../output/videos/webvideo_creator_benchmark.mp4
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json ../../output/videos/webvideo_creator_benchmark.mp4
-      - name: Upload benchmark MP4
+          cd ../..
+          python experiments/webvideo_creator/run_pipeline.py --duration-ms 60000 --width 720 --height 1280 --fps 30 --output output/videos/webvideo_creator_benchmark.mp4
+          test -s output/videos/webvideo_creator_benchmark.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json output/videos/webvideo_creator_benchmark.mp4
+      - name: Upload benchmark MP4 and audio report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: webvideo-creator-60s-benchmark
-          path: output/videos/webvideo_creator_benchmark.mp4
+          path: |
+            output/videos/webvideo_creator_benchmark.mp4
+            output/videos/webvideo_creator_benchmark.benchmark.json
+            output/audio/horror_audio_mix.wav
           if-no-files-found: error
           retention-days: 7
