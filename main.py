@@ -5,6 +5,7 @@ from pathlib import Path
 
 from character_generator import CHARACTERS, create_character_prompt
 from image_prompt_generator import generate_image_prompts
+from production_manifest import build_shot_manifest
 from scene_generator import generate_scenes
 from story_engine import LANGUAGES, generate_story
 
@@ -18,7 +19,7 @@ def write_json(path, data):
 
 
 def run():
-    """Generate character, story, scene, and image-prompt JSON files."""
+    """Generate character, story, scene, image-prompt, and shot-manifest JSON files."""
     for name, character in CHARACTERS.items():
         write_json(
             OUTPUT_DIR / "characters" / f"{name}.json",
@@ -32,6 +33,7 @@ def run():
         story = generate_story(language)
         scenes = generate_scenes(language)
         image_prompts = generate_image_prompts(language)
+        shot_manifest = build_shot_manifest(story, shot_seconds=5.0)
 
         write_json(OUTPUT_DIR / "stories" / f"story_{language}.json", story)
         write_json(OUTPUT_DIR / "scenes" / f"scenes_{language}.json", scenes)
@@ -39,14 +41,19 @@ def run():
             OUTPUT_DIR / "images" / f"image_prompts_{language}.json",
             image_prompts,
         )
+        write_json(
+            OUTPUT_DIR / "production" / "manifests" / f"manifest_{language}.json",
+            shot_manifest,
+        )
         print(
             f"Generated {len(story['scenes'])} story scenes, "
-            f"{len(scenes['scenes'])} animation scenes and "
+            f"{shot_manifest['shot_count']} planned shots, "
             f"{image_prompts['image_count']} image prompts: {language}"
         )
 
-    print("NIGHTMARE FACTORY: asset generation complete.")
-    print("Image prompts are ready; connect an image provider to render PNGs.")
+    print("NIGHTMARE FACTORY: asset and shot-manifest generation complete.")
+    print("Note: current source stories are 60 seconds; long-form release is blocked until 4–5 minute scripts exist.")
+    print("Image prompts are ready; connect an approved visual provider to render footage.")
 
 
 if __name__ == "__main__":
