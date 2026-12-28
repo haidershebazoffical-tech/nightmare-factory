@@ -1,53 +1,47 @@
 # NIGHTMARE FACTORY AI 👻
 
-An automated horror-story production project for vertical 2D animated videos.
+A code-driven horror short-film factory. It draws 2D scenes, synthesizes narration, creates subtitles, animates scenes, and assembles a vertical MP4.
 
 ## Supported languages
+Italian, English, German and Hindi.
 
-English, Hindi, Italian and German.
+## Generated automatically
+- Six-scene horror story (60 seconds).
+- Consistent character design drawn by code.
+- Procedural 2D horror illustrations (no manual image generation).
+- Slow camera animation with FFmpeg.
+- AI narration using Edge TTS voices.
+- SRT subtitles and burned-in subtitles.
+- Final H.264 MP4, vertical 9:16.
 
-## Current capabilities
+## Run entirely from an iPhone
+1. Open [GitHub Actions](https://github.com/haidershebazoffical-tech/nightmare-factory/actions) in Safari.
+2. Select **Nightmare Factory CI** and tap **Run workflow**.
+3. Choose a language (it, en, de, hi), then confirm **Run workflow**.
+4. Wait for the run to finish successfully.
+5. Open the run and download the language-named artifact.
+6. In the iPhone Files app, open the ZIP. The finished MP4 is inside the videos folder.
 
-- Generate structured horror stories (six scenes / 60 seconds).
-- Generate consistent character descriptions and scene animation plans.
-- Export six consistent 9:16 image prompts per language.
-- Optional ComfyUI API adapter for a reachable ComfyUI server.
-- GitHub Actions tests and downloadable production assets.
+The workflow runs on GitHub's hosted computer. No PC, local Python installation, ComfyUI, or manual scene assembly is needed.
 
-## iPhone-only workflow
+## Run locally
+Requires Python 3.12+, FFmpeg, and packages in requirements.txt.
 
-You can prepare and download the prompts using Safari on iPhone. No local Python or PC is needed.
+    python -m pip install -r requirements.txt
+    python -m unittest discover -s tests -v
+    python main.py
+    python video_renderer.py --language it
 
-1. Open the repository's **Actions** tab: https://github.com/haidershebazoffical-tech/nightmare-factory/actions
-2. Select **Nightmare Factory CI**, tap **Run workflow**, then **Run workflow** again.
-3. Wait for the run to finish successfully.
-4. Open that run, scroll to **Artifacts**, and download `nightmare-factory-assets`.
-5. Extract the ZIP in the iPhone Files app. Open `images/image_prompts_en.json` (or `it`, `de`, `hi`) to copy each scene prompt.
-6. Open Comfy Cloud in Safari: https://cloud.comfy.org and sign in. Choose a text-to-image template, paste a prompt, and run it. Save the generated image to your assets.
+The finished video is saved as output/videos/nightmare_factory_it.mp4.
 
-Comfy Cloud runs on remote GPUs in a browser. New accounts currently receive five free workflow runs; further usage requires credits or a paid plan. Check current pricing before running a batch.
+## Cost and limitations
+- The renderer uses code-drawn 2D illustrations, not AI-generated cinematic footage.
+- Edge TTS requires an internet connection and relies on an online speech service; voice availability may change.
+- GitHub Actions has usage quotas and execution limits. No paid image-generation API is required.
+- Visuals are an initial procedural 2D style; richer coded animation can be added later.
 
-## Generate locally
-
-Requires Python 3.12 or newer. The core pipeline uses only Python's standard library.
-
-```bash
-python -m unittest discover -s tests -v
-python main.py
-```
-
-Generated files are written to `output/`: character references, stories, scene plans and image prompt manifests.
-
-## Optional ComfyUI API adapter
-
-`comfyui_client.py` and `render_images.py` target a standard ComfyUI server API reachable from the machine running Python. They do not directly call the Comfy Cloud hosted API. For iPhone-only use, follow the browser workflow above.
-
-## Important limitations
-
-- Visual consistency is prompt-based. For stronger identity consistency, use a character reference image or a compatible character-consistency workflow.
-- GitHub Actions generates downloadable JSON assets; it does not render PNG images itself.
-- Comfy Cloud is a separate hosted service with its own usage limits and pricing.
+## Optional ComfyUI adapter
+The ComfyUI files remain optional for a separately hosted standard ComfyUI server. They are not required for the iPhone workflow.
 
 ## Project status
-
-Development — Version 0.3.1
+Development — Version 0.4.0
