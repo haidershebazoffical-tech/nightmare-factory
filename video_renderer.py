@@ -1,4 +1,4 @@
-"""Create a 60-second procedural 2D horror short."""
+"""Create a 60-second narrated horror short using Blender-rendered 3D scenes."""
 import argparse, asyncio, json, subprocess
 from pathlib import Path
 import edge_tts
@@ -81,7 +81,8 @@ def render(language="en", output_root="output"):
     clips = []
     for index, scene in enumerate(scenes):
         frame=work/f"scene_{index+1}.png"; voice_file=work/f"voice_{index+1}.mp3"; clip=work/f"clip_{index+1}.mp4"
-        draw_scene(scene,index,frame)
+        if not frame.exists():
+            draw_scene(scene,index,frame)
         asyncio.run(create_voice(scene["narration"],VOICE_MAP[language],voice_file))
         zoom=("scale=720:1280,zoompan=z='min(zoom+0.0007,1.08)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p")
         run_command(["ffmpeg","-y","-loop","1","-i",str(frame),"-i",str(voice_file),"-vf",zoom,"-af","apad","-t","10","-r",str(FPS),"-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k",str(clip)])
