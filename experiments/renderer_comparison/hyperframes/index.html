@@ -8,7 +8,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#030406;font-family:Georgia,serif}
 #scene{position:relative;width:720px;height:1280px;overflow:hidden;background:#07090d;color:#fff}
-.camera{position:absolute;inset:-70px;transform-origin:50% 48%;will-change:transform}
+.camera{position:absolute;inset:-70px;z-index:1;transform-origin:50% 48%;will-change:transform}
 .backwall{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#34343a 0,#17191f 34%,#080a0f 72%,#020305 100%)}
 .ceiling{position:absolute;left:0;right:0;top:0;height:300px;background:linear-gradient(180deg,#030406,#101116 70%,transparent);clip-path:polygon(0 0,100% 0,67% 100%,33% 100%)}
 .wall-left,.wall-right{position:absolute;top:120px;bottom:0;width:36%;background:linear-gradient(90deg,#030406,#17181c 55%,#090a0d);opacity:.92}
@@ -36,14 +36,15 @@ html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#030406;
 .screen{position:absolute;inset:12px 8px;border-radius:10px;background:linear-gradient(160deg,#102235,#05080e);opacity:0;overflow:hidden}
 .screen:before{content:"";position:absolute;left:10px;right:10px;top:50px;height:2px;background:#a9d8ff;box-shadow:0 0 14px #7bbdff}
 .message{position:absolute;top:66px;left:8px;right:8px;text-align:center;color:#c5e1ff;font:10px Arial,sans-serif;letter-spacing:1px}
-.vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,.38) 72%,rgba(0,0,0,.9) 120%);pointer-events:none}
-.grain{position:absolute;inset:-50%;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");background-size:180px 180px;pointer-events:none}
-.caption{position:absolute;left:42px;right:42px;bottom:54px;text-align:center;font:26px/1.2 Georgia,serif;letter-spacing:2px;text-shadow:0 3px 14px #000;opacity:0}
-.kicker{position:absolute;top:55px;left:0;right:0;text-align:center;font:11px Arial,sans-serif;letter-spacing:5px;color:#a6a6aa;opacity:.7}
+.vignette{position:absolute;inset:0;z-index:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(0,0,0,.38) 72%,rgba(0,0,0,.9) 120%);pointer-events:none}
+.grain{position:absolute;z-index:4;inset:-50%;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");background-size:180px 180px;pointer-events:none}
+.caption{position:absolute;z-index:3;left:42px;right:42px;bottom:150px;text-align:center;font:26px/1.2 Georgia,serif;letter-spacing:2px;text-shadow:0 3px 14px #000;opacity:0}
+.kicker{position:absolute;z-index:3;top:160px;left:0;right:0;text-align:center;font:11px Arial,sans-serif;letter-spacing:5px;color:#a6a6aa;opacity:.7}
 </style>
 </head>
 <body>
 <div id="scene" data-composition-id="main" data-start="0" data-duration="5" data-width="720" data-height="1280">
+<div class="vignette"></div>
 <div class="camera">
 <div class="backwall"></div><div class="ceiling"></div><div class="wall-left"></div><div class="wall-right"></div>
 <div class="panel p1"></div><div class="panel p2"></div><div class="floor"></div><div class="floor-light"></div>
@@ -53,7 +54,7 @@ html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#030406;
 <div class="fog f1"></div><div class="fog f2"></div>
 <div class="phone"><div class="screen"><div class="message">DON'T LOOK BACK</div></div></div>
 </div>
-<div class="kicker">NIGHTMARE FACTORY</div><div class="caption">SOMEONE IS INSIDE.</div><div class="vignette"></div><div class="grain"></div>
+<div class="kicker">NIGHTMARE FACTORY</div><div class="caption">SOMEONE IS INSIDE.</div><div class="grain"></div>
 </div>
 <script>
 (() => {
@@ -69,7 +70,7 @@ html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#030406;
  tl.fromTo(".figure",{y:22,opacity:0},{y:0,opacity:.92,duration:.55,ease:"power2.out"},2.65);
  tl.to(".figure",{x:8,duration:.5,ease:"sine.inOut"},3.25);
  tl.to(".screen",{opacity:1,duration:.16},3.72);
- tl.fromTo(".caption",{y:18,opacity:0},{y:0,opacity:1,duration:.38,ease:"power2.out"},4.05);
+ tl.fromTo(".caption",{y:18,opacity:0},{y:0,opacity:1,duration:.38,ease:"power2.out"},2.85);
  tl.to(".bulb",{opacity:.06,duration:.08,repeat:1,yoyo:true},4.72);
  window.__timelines=window.__timelines||{};
  window.__timelines.main=tl;
