@@ -179,17 +179,14 @@ def build_scene(index, destination):
     scene.render.fps = 12
     scene.frame_start = 1
     scene.frame_end = 120
-    scene.render.image_settings.file_format = "FFMPEG"
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
-    scene.render.ffmpeg.ffmpeg_preset = "REALTIME"
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = False
     scene.world.color = (0.004, 0.006, 0.015)
     scene.view_settings.view_transform = "Standard"
     scene.view_settings.look = "Medium High Contrast"
     scene.camera.data.lens = 42
-    scene.render.filepath = str(destination)
+    scene.render.filepath = str(destination.parent / f"{destination.stem}_frame_")
     scene.camera.data.dof.use_dof = True
     scene.camera.data.dof.focus_object = bpy.data.objects.get("Daniel head")
     scene.camera.data.dof.aperture_fstop = 3.2
@@ -237,7 +234,7 @@ def build_scene(index, destination):
     # Blender uses smooth Bezier interpolation for inserted keyframes by default.
     destination.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.render.render(animation=True)
-    print("Rendered animated 3D scene:", destination)
+    print("Rendered 3D PNG sequence:", destination.parent / f"{destination.stem}_frame_####.png")
 
 
 def main():
