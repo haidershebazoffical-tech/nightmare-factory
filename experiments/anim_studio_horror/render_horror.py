@@ -261,6 +261,12 @@ def make_scene():
     bpy.context.scene.world = world
 
     scene = bpy.context.scene
+    if world_bbox:
+        meshes = [obj for obj in scene.objects if obj.type == "MESH"]
+        bb_min, bb_max = world_bbox(meshes)
+        print(f"[anim-studio] studiolib bounds: {tuple(bb_min)} -> {tuple(bb_max)}")
+        if (bb_max - bb_min).length < 1.0:
+            raise RuntimeError("Scene bounds are unexpectedly small")
     scene.frame_start, scene.frame_end, scene.render.fps = 1, FRAMES, FPS
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
     if hasattr(scene, "eevee"):
