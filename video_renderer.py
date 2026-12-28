@@ -84,7 +84,7 @@ def render(language="en", output_root="output"):
         draw_scene(scene,index,frame)
         asyncio.run(create_voice(scene["narration"],VOICE_MAP[language],voice_file))
         zoom=("scale=720:1280,zoompan=z='min(zoom+0.0007,1.08)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p")
-        run_command(["ffmpeg","-y","-loop","1","-i",str(frame),"-i",str(voice_file),"-vf",zoom,"-af","apad","-t","10","-r",str(FPS),"-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k","-shortest",str(clip)])
+        run_command(["ffmpeg","-y","-loop","1","-i",str(frame),"-i",str(voice_file),"-vf",zoom,"-af","apad","-t","10","-r",str(FPS),"-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k",str(clip)])
         clips.append(clip)
     concat=work/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve()}'\n" for p in clips),encoding="utf-8")
