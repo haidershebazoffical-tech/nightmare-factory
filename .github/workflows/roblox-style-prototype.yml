@@ -51,6 +51,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r kit/requirements.txt -r kit/requirements-voice.txt
+          # Kokoro only needs spaCy's standard English model here; this optional
+          # curated-transformers plugin currently crashes while spaCy loads entry points.
+          python -m pip uninstall -y spacy-curated-transformers curated-transformers || true
 
       - name: Render the 10-second Roblox-style test
         working-directory: vendor/beta-version-blox-studio
