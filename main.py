@@ -5,6 +5,7 @@ from pathlib import Path
 
 from character_generator import CHARACTERS, create_character_prompt
 from image_prompt_generator import generate_image_prompts
+from longform_story_engine import generate_story as generate_longform_story
 from production_manifest import build_shot_manifest
 from scene_generator import generate_scenes
 from story_engine import LANGUAGES, generate_story
@@ -19,7 +20,7 @@ def write_json(path, data):
 
 
 def run():
-    """Generate character, story, scene, image-prompt, and shot-manifest JSON files."""
+    """Generate short and long-form stories, scenes, prompts, and shot manifests."""
     for name, character in CHARACTERS.items():
         write_json(
             OUTPUT_DIR / "characters" / f"{name}.json",
@@ -31,11 +32,14 @@ def run():
 
     for language in LANGUAGES:
         story = generate_story(language)
+        longform_story = generate_longform_story(language)
         scenes = generate_scenes(language)
         image_prompts = generate_image_prompts(language)
         shot_manifest = build_shot_manifest(story, shot_seconds=5.0)
+        longform_manifest = build_shot_manifest(longform_story, shot_seconds=5.0)
 
         write_json(OUTPUT_DIR / "stories" / f"story_{language}.json", story)
+        write_json(OUTPUT_DIR / "stories" / f"longform_story_{language}.json", longform_story)
         write_json(OUTPUT_DIR / "scenes" / f"scenes_{language}.json", scenes)
         write_json(
             OUTPUT_DIR / "images" / f"image_prompts_{language}.json",
@@ -45,14 +49,19 @@ def run():
             OUTPUT_DIR / "production" / "manifests" / f"manifest_{language}.json",
             shot_manifest,
         )
+        write_json(
+            OUTPUT_DIR / "production" / "manifests" / f"longform_manifest_{language}.json",
+            longform_manifest,
+        )
         print(
-            f"Generated {len(story['scenes'])} story scenes, "
-            f"{shot_manifest['shot_count']} planned shots, "
+            f"Generated {len(story['scenes'])} short scenes, "
+            f"{len(longform_story['scenes'])} long-form scenes, "
+            f"{longform_manifest['shot_count']} long-form planned shots, "
             f"{image_prompts['image_count']} image prompts: {language}"
         )
 
-    print("NIGHTMARE FACTORY: asset and shot-manifest generation complete.")
-    print("Note: current source stories are 60 seconds; long-form release is blocked until 4–5 minute scripts exist.")
+    print("NIGHTMARE FACTORY: short and long-form assets generated.")
+    print("Long-form scripts are 240-second plans; validate speech timing and render quality before release.")
     print("Image prompts are ready; connect an approved visual provider to render footage.")
 
 
