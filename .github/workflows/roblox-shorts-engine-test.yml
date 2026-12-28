@@ -51,17 +51,6 @@ jobs:
           node-version: "22"
           cache: ""
 
-      - name: Check preinstalled render dependencies
-        run: |
-          # GitHub-hosted Ubuntu runners already include ffmpeg and Chrome's common
-          # shared libraries. Avoid a full apt index refresh that can stall CI.
-          command -v ffmpeg
-          ffmpeg -version | head -n 1
-          command -v git
-          command -v python
-          # Fontconfig is optional on the hosted image; Chrome can run without this listing.
-          (fc-list | head -n 3) || echo "fontconfig listing unavailable; continuing"
-
       - name: Fetch upstream Roblox Shorts Engine
         run: |
           git clone --depth 1 https://github.com/bibek0k/Roblox-Shorts-Engine.git vendor/Roblox-Shorts-Engine
@@ -76,6 +65,11 @@ jobs:
         working-directory: work/roblox-shorts
         run: |
           npm install --no-fund --no-audit
+          npm install --no-save --no-fund --no-audit ffmpeg-static
+          FFMPEG_BIN="$(node -p "require('ffmpeg-static')")"
+          test -x "$FFMPEG_BIN"
+          echo "$(dirname "$FFMPEG_BIN")" >> "$GITHUB_PATH"
+          "$FFMPEG_BIN" -version | head -n 1
           npx puppeteer browsers install chrome
           # GitHub's Ubuntu runners restrict user namespaces via AppArmor.
           # This trusted, isolated CI render uses Chrome without its sandbox.
