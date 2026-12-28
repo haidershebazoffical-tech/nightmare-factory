@@ -31,7 +31,7 @@ def main():
     print("=== AUDIO GENERATION LOG ===",flush=True); print(audio_out,flush=True)
     if video.returncode: raise SystemExit(f"Video render failed with exit {video.returncode}")
     if audio.returncode: raise SystemExit(f"Audio generation failed with exit {audio.returncode}")
-    audio_json=re.findall(r'"audio_seconds"\\s*:\\s*([0-9.]+)',audio_out)
+    audio_json=re.findall(r'"audio_seconds"\s*:\s*([0-9.]+)',audio_out)
     audio_seconds=float(audio_json[-1]) if audio_json else None
     mix=audio_dir/"horror_audio_mix.wav"
     mux_started=time.perf_counter()
