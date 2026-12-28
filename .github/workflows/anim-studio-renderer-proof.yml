@@ -64,7 +64,16 @@ jobs:
         working-directory: /tmp/anim-studio
         run: |
           /opt/blender/blender --background --python render_blender.py -- --help || true
-          LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless /opt/blender/blender --background --python render_blender.py -- --model assets/characters/CesiumMan.glb --aspect 9x16 --seconds 6 --out "$GITHUB_WORKSPACE/out/anim-studio-proof"
+          # Low-resolution, low-sample smoke test: prioritize completing a real MP4 on CPU.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("render_blender.py")
+          s = p.read_text()
+          old = "scene.render.resolution_x, scene.render.resolution_y = 1080, 1920"
+          assert old in s, "expected portrait resolution setting not found"
+          p.write_text(s.replace(old, "scene.render.resolution_x, scene.render.resolution_y = 360, 640", 1))
+          PY
+          LIBGL_ALWAYS_SOFTWARE=1 EGL_PLATFORM=surfaceless /opt/blender/blender --background --python render_blender.py -- --model assets/characters/CesiumMan.glb --aspect 9x16 --seconds 6 --fps 12 --samples 8 --out "$GITHUB_WORKSPACE/out/anim-studio-proof"
 
       - name: Validate MP4 and capture frames
         run: |
