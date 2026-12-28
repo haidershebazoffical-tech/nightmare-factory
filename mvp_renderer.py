@@ -108,9 +108,8 @@ def render(language="it", output_root="output"):
         audio = (
             "[1:a]atrim=duration=10,volume=0.22[ambience];"
             "[2:a]atrim=duration=10,volume=1.0[voice];"
-            "[3:a]volume=0.55[sfx];"
-            "[sfx][voice]sidechaincompress=threshold=0.025:ratio=3:attack=10:release=220[sfxduck];"
-            "[ambience][voice][sfxduck]amix=inputs=3:duration=longest:dropout_transition=0,"
+            "[3:a]volume=0.30[sfx];"
+            "[ambience][voice][sfx]amix=inputs=3:duration=longest:dropout_transition=0,"
             "alimiter=limit=0.92[a]"
         )
         subprocess.run([
