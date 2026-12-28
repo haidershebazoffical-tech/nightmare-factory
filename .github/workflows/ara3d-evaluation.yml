@@ -1,0 +1,53 @@
+name: Ara3D character and animation evaluation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/ara3d-tool-evaluation
+    paths:
+      - ".github/workflows/ara3d-evaluation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate-ara3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ARA3D_VERSION: "0.9.0"
+      ARA3D_CACHE: ${{ github.workspace }}/.ara3d-cache
+      ARA3D_TELEMETRY: "0"
+    steps:
+      - name: Checkout isolated experiment
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Cache free character assets
+        uses: actions/cache@v4
+        with:
+          path: .ara3d-cache
+          key: ara3d-data-${{ env.ARA3D_VERSION }}
+      - name: Inspect animation catalogue
+        run: npx -y "ara3d@$ARA3D_VERSION" animations | tee ara3d-animations.txt
+      - name: Export a rigged test character with motion clips
+        run: |
+          npx -y "ara3d@$ARA3D_VERSION" export \
+            --preset "The Soldier" \
+            --detail low \
+            --animations locomotion,emotes \
+            --out out/ara3d
+          find out/ara3d -maxdepth 2 -type f -printf '%p %s bytes\\n' | tee ara3d-export-files.txt
+          test -n "$(find out/ara3d -type f -name '*.glb' -print -quit)"
+      - name: Upload evaluation assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: ara3d-character-animation-evaluation
+          path: |
+            out/ara3d/
+            ara3d-animations.txt
+            ara3d-export-files.txt
+          retention-days: 7
