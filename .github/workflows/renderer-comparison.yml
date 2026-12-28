@@ -32,7 +32,7 @@ jobs:
         run: |
           mkdir -p benchmark-output
           START=$(date +%s)
-          npx --yes hyperframes render experiments/renderer_comparison/hyperframes/index.html --fps 30 --quality draft --no-browser-gpu --output benchmark-output/hyperframes.mp4
+          npx --yes hyperframes render experiments/renderer_comparison/hyperframes --fps 30 --quality draft --no-browser-gpu --output benchmark-output/hyperframes.mp4
           END=$(date +%s)
           echo "render_seconds=$((END-START))" | tee benchmark-output/hyperframes.txt
           ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of json benchmark-output/hyperframes.mp4 | tee benchmark-output/hyperframes-probe.json
