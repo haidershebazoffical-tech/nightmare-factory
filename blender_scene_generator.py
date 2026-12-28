@@ -243,15 +243,17 @@ def main():
     language = args[args.index("--language") + 1] if "--language" in args else "it"
     scene_count = int(args[args.index("--scene-count") + 1]) if "--scene-count" in args else 6
     frame_count = int(args[args.index("--frame-count") + 1]) if "--frame-count" in args else 80
-    if not 1 <= scene_count <= 6 or not 2 <= frame_count <= 80:
-        raise ValueError("scene-count must be 1..6 and frame-count must be 2..80")
+    scene_index = int(args[args.index("--scene-index") + 1]) if "--scene-index" in args else 0
+    if not 1 <= scene_count <= 6 or not 2 <= frame_count <= 80 or not 0 <= scene_index <= 6:
+        raise ValueError("scene-count must be 1..6, frame-count 2..80, scene-index 0..6")
     root = Path("output") / "render_work" / language
     root.mkdir(parents=True, exist_ok=True)
     story_path = Path("output") / "stories" / f"story_{language}.json"
     scenes = json.loads(story_path.read_text(encoding="utf-8"))["scenes"]
     if len(scenes) != 6:
         raise ValueError("The 3D renderer expects exactly six scenes.")
-    for index in range(scene_count):
+    indices = [scene_index - 1] if scene_index else list(range(scene_count))
+    for index in indices:
         build_scene(index, root / f"scene_{index + 1}.mp4", frame_count=frame_count)
 
 
