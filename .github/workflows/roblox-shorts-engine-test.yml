@@ -6,6 +6,11 @@ on:
     paths:
       - ".github/workflows/roblox-shorts-engine-test.yml"
       - "prototypes/roblox-shorts-engine/**"
+      - "tests/**"
+      - "story_engine.py"
+      - "character_generator.py"
+      - "scene_generator.py"
+      - "roblox_prompt_engine.py"
   workflow_dispatch:
 
 permissions:
