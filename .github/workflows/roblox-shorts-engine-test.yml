@@ -1,4 +1,4 @@
-name: Roblox Shorts Engine horror prototype (16s)
+name: Roblox Shorts Engine horror prototype (16s) — blocking QA
 
 on:
   push:
@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  render-horror-12s:
+  render-horror-16s:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -114,20 +114,23 @@ jobs:
         run: |
           node voice.mjs check
           node voice.mjs make --pause 0.08
-          node render.mjs check
+          node render.mjs check | tee story-timing.txt
+          DURATION=$(awk '/^Total / {print $2}' story-timing.txt)
+          python -c "import sys; d=float(sys.argv[1]); assert d <= 16.0, f'Voice/story timing exceeds 16 seconds: {d}'" "$DURATION"
 
       - name: Render 16-second horror video
         working-directory: work/roblox-shorts
         env:
           FK_GL: software
         run: |
-          node render.mjs video --until 17 --out out/nightmare-16s.mp4 --res 540 --lite
+          # Capture beat stills and per-frame collision/framing diagnostics before the strict video gate.
+          node render.mjs stills
+          node render.mjs video --until 16 --out out/nightmare-16s.mp4 --res 540 --lite
           test -s out/nightmare-16s.mp4
           DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/nightmare-16s.mp4 | tee duration.txt)
-          python -c "import sys; d=float(sys.argv[1]); assert 15.5 <= d <= 17.0, f'Unexpected narration duration: {d}'" "$DURATION"
+          python -c "import sys; d=float(sys.argv[1]); assert 15.5 <= d <= 16.5, f'Unexpected video duration: {d}'" "$DURATION"
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 out/nightmare-16s.mp4 | tee video-info.txt
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1 out/nightmare-16s.mp4 | tee audio-info.txt
-          node render.mjs stills 1,3,6,9,11
 
       - name: Upload video and diagnostics
         if: always()
@@ -138,6 +141,7 @@ jobs:
             work/roblox-shorts/out/nightmare-16s.mp4
             work/roblox-shorts/stills/
             work/roblox-shorts/voice/
+            work/roblox-shorts/story-timing.txt
             work/roblox-shorts/duration.txt
             work/roblox-shorts/video-info.txt
             work/roblox-shorts/audio-info.txt
