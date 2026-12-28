@@ -58,6 +58,11 @@ jobs:
           for language in it en de hi; do
             python quality_gate.py --manifest "output/production/manifests/manifest_${language}.json" --min-duration 0
           done
+      - name: Validate generated long-form shot manifests (4-minute stories)
+        run: |
+          for language in it en de hi; do
+            python quality_gate.py --manifest "output/production/manifests/longform_manifest_${language}.json" --min-duration 240
+          done
       - name: Render procedural 3D scene(s) with Blender
         if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'scene-test'
         env:
