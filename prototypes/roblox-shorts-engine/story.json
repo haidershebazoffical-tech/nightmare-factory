@@ -112,5 +112,6 @@
     "music": -18
   },
   "visual_test": "30-second vertical blocky 3D horror prototype",
-  "visual_test_retry": "voice-first timing corrected to measured 41.68 seconds"
+  "visual_test_retry": "voice-first timing corrected to measured 41.68 seconds",
+  "visual_test_retry_count": 2
 }
