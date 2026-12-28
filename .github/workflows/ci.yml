@@ -34,12 +34,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install video tools
+      - name: Install FFmpeg and fonts
+        if: github.event_name == 'workflow_dispatch'
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core blender libegl1 libgl1
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
           ffmpeg -version
           fc-match "DejaVu Sans"
+      - name: Install Blender for the separate 3D scene test
+        if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'scene-test'
+        run: |
+          sudo apt-get install -y blender libegl1 libgl1
       - name: Install Python dependencies
         run: |
           python -m pip install --upgrade pip
