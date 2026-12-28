@@ -1,3 +1,4 @@
+import struct
 import tempfile
 import unittest
 import wave
@@ -39,6 +40,9 @@ class VideoRendererTests(unittest.TestCase):
                 self.assertEqual(audio.getframerate(), 22050)
                 self.assertEqual(audio.getnframes(), 2 * 22050)
                 self.assertGreater(destination.stat().st_size, 80000)
+                audio.rewind()
+                samples = struct.unpack("<" + "h" * audio.getnframes(), audio.readframes(audio.getnframes()))
+                self.assertGreater(max(abs(sample) for sample in samples), 500)
 
 
 if __name__ == "__main__":
