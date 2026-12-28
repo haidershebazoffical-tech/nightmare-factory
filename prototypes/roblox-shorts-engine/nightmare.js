@@ -36,7 +36,7 @@ export default {
     const heroZ = [5.5,5.5,5.5,4.8,4.8,4.8,4.8,4.8][k] ?? 5.5
     const callerX = [203.5,203.5,203.5,203.5,203.5,203.5,202.5,202.5][k] ?? 203.5
     const callerZ = [0.5,0.5,0.5,0.5,0.5,0.5,1.5,1.5][k] ?? 0.5
-    const faces = ['worried','uneasy','scared','scared','shock','terrified','panic','shock']
+    const faces = ['worried','worried','scared','scared','shock','scared','scared','shock']
     const shots = ['wide','medium','ots','low','face','medium','wide','two']
 
     d.show(S.hero, heroX, 0, heroZ, 180, faces[k] ?? 'scared')
@@ -44,7 +44,7 @@ export default {
 
     if (k === 0) d.shot('wide', S.hero, { side: 20 })
     else if (k === 1) d.shot('medium', S.hero, { side: 18 })
-    else if (k === 2) d.shot('ots', S.hero, { side: 16 })
+    else if (k === 2) d.shot('medium', S.hero, { side: 16 })
     else if (k === 3) d.shot('low', S.hero, { side: 18 })
     else if (k === 4) d.shot('face', S.hero, { side: 14 })
     else if (k === 5) d.shot('medium', S.hero, { side: 18 })
