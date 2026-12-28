@@ -41,7 +41,7 @@ def font(size, bold=False):
     return ImageFont.load_default()
 
 
-def draw_frame(kind, destination):
+def draw_frame(kind, destination, frame=0):
     """Draw a deliberately graphic, high-contrast horror storyboard frame."""
     image = Image.new("RGB", (WIDTH, HEIGHT), (5, 7, 13))
     draw = ImageDraw.Draw(image)
@@ -69,6 +69,35 @@ def draw_frame(kind, destination):
         draw.ellipse((215, 370, 245, 390), fill=(210, 205, 185))
         draw.ellipse((300, 370, 330, 390), fill=(210, 205, 185))
         draw.polygon([(195, 735), (220, 480), (325, 480), (365, 735)], fill=(1, 2, 5))
+    # Real frame-by-frame story animation (not just a camera zoom on a still).
+    import math
+    phase = (frame % 50) / 49.0
+    pulse = 0.5 + 0.5 * math.sin(frame * 0.42)
+    if kind == "door":
+        gap = int(2 + 34 * phase)
+        draw.polygon([(385, 155), (385 - gap, 155), (385 - gap, 730), (385, 730)], fill=(1, 2, 5))
+        silhouette_h = int(70 + 250 * phase)
+        draw.ellipse((285 - gap, 310, 335 - gap, 360), fill=(1, 1, 3))
+        draw.polygon([(300 - gap, 350), (320 - gap, 350), (350 - gap, 350 + silhouette_h), (270 - gap, 350 + silhouette_h)], fill=(1, 1, 3))
+        handle_x = 352 + (2 if frame % 4 < 2 else -2)
+        draw.ellipse((handle_x - 10, 438, handle_x + 10, 458), fill=(210, int(145 + 60 * pulse), 95))
+    elif kind == "phone":
+        glow = int(35 + 100 * pulse)
+        draw.rounded_rectangle((140, 230, 400, 675), radius=25, outline=(glow, 28, 35), width=5)
+        if frame % 12 < 3:
+            draw.rectangle((153, 470, 387, 478), fill=(150, 205, 220))
+        draw.ellipse((365, 270, 381, 286), fill=(255, 35, 45) if frame % 20 < 12 else (90, 12, 18))
+    else:
+        eye_y = 372 + int(4 * pulse)
+        if frame % 30 not in range(12, 16):
+            draw.ellipse((215, eye_y, 245, eye_y + 18), fill=(255, int(180 + 65 * pulse), 190))
+            draw.ellipse((300, eye_y, 330, eye_y + 18), fill=(255, int(180 + 65 * pulse), 190))
+        else:
+            draw.line((215, eye_y + 9, 245, eye_y + 9), fill=(160, 30, 40), width=4)
+            draw.line((300, eye_y + 9, 330, eye_y + 9), fill=(160, 30, 40), width=4)
+        rise = int(180 * phase)
+        draw.polygon([(190, 735), (220, 570 - rise), (260, 510 - rise), (285, 545 - rise),
+                      (315, 500 - rise), (360, 735)], fill=(0, 0, 2))
     # Reserve a dedicated caption panel so subtitles never cover the scene artwork.
     draw.rectangle((0, 780, WIDTH, HEIGHT), fill=(2, 3, 7))
     draw.line((28, 780, WIDTH - 28, 780), fill=(48, 52, 62), width=2)
@@ -100,38 +129,27 @@ def render(language="it", output_root="output"):
     subtitle_scenes = []
     for index, scene in enumerate(SCENES):
         start, end = index * 10, (index + 1) * 10
-        image = work / f"mvp_scene_{index + 1}.png"
+        frames_dir = work / f"scene_{index + 1}_frames"
+        frames_dir.mkdir(parents=True, exist_ok=True)
         voice = work / f"mvp_voice_{index + 1}.mp3"
         clip = work / f"mvp_clip_{index + 1}.mp4"
-        draw_frame(scene["visual"], image)
+        for frame_number in range(50):
+            draw_frame(scene["visual"], frames_dir / f"frame_{frame_number:03d}.png", frame=frame_number)
         asyncio.run(synthesize(scene["narration"], VOICE_MAP[language], voice))
         audio = (
-            "[1:a]atrim=duration=10,volume=0.68[ambience];"
+            "[1:a]atrim=duration=10,volume=1.45[ambience];"
             "[2:a]atrim=duration=10,volume=1.0[voice];"
-            "[3:a]volume=0.30[sfx];"
+            "[3:a]volume=0.65[sfx];"
             "[ambience][voice][sfx]amix=inputs=3:duration=longest:dropout_transition=0,"
             "alimiter=limit=0.92[a]"
         )
         subprocess.run([
-            "ffmpeg", "-y", "-loop", "1", "-i", str(image),
+            "ffmpeg", "-y", "-framerate", "5", "-i", str(frames_dir / "frame_%03d.png"),
             "-ss", str(start), "-t", "10", "-i", str(ambience),
             "-i", str(voice), "-ss", str(start), "-t", "10", "-i", str(effects),
             "-filter_complex", audio,
             "-map", "0:v:0", "-map", "[a]",
-            "-vf", (
-                "scale=720:1280,"
-                + (
-                    "zoompan=z='1+0.0007*on+0.003*sin(on/18)':d=250:"
-                    "x='iw/2-(iw/zoom/2)+3*sin(on/22)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,"
-                    if index == 0 else
-                    "zoompan=z='1+0.00045*on+0.010*sin(on/10)':d=250:"
-                    "x='iw/2-(iw/zoom/2)+7*sin(on/16)':y='ih/2-(ih/zoom/2)+3*sin(on/21)':s=540x960:fps=25,"
-                    if index == 1 else
-                    "zoompan=z='1+0.0010*on+0.006*sin(on/8)':d=250:"
-                    "x='iw/2-(iw/zoom/2)+5*sin(on/13)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,"
-                )
-                + "eq=brightness='0.018*sin(2*PI*t/2.6)',format=yuv420p"
-            ),
+            "-vf", "scale=540:960,fps=25,eq=brightness='0.035*sin(2*PI*t/1.7)',format=yuv420p",
             "-t", "10", "-r", "25", "-c:v", "libx264", "-preset", "ultrafast",
             "-crf", "25", "-c:a", "aac", "-b:a", "128k", str(clip)
         ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
