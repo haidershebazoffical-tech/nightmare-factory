@@ -23,12 +23,16 @@ jobs:
   cloud-render:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      JANCTION_RENDER_API_KEY: ${{ secrets.JANCTION_RENDER_API_KEY }}
     steps:
+      - name: Validate Blender scene syntax
+        run: python -m py_compile scenes/nightmare_hallway.py
       - name: Checkout experiment branch
         uses: actions/checkout@v4
 
       - name: Explain missing API key
-        if: ${{ secrets.JANCTION_RENDER_API_KEY == '' }}
+        if: env.JANCTION_RENDER_API_KEY == ''
         run: |
           echo "JANCTION_RENDER_API_KEY is not configured."
           echo "Create a free key at https://render.janction.jp/start and add it in GitHub Settings > Secrets and variables > Actions."
@@ -36,7 +40,7 @@ jobs:
           echo "Add the repository secret JANCTION_RENDER_API_KEY, then run this workflow manually." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Render Blender scene on JANCTION GPU (free-credit cap)
-        if: ${{ secrets.JANCTION_RENDER_API_KEY != '' }}
+        if: env.JANCTION_RENDER_API_KEY != ''
         id: render
         uses: JasmyLab-JANCTION/render-janction@v1
         with:
