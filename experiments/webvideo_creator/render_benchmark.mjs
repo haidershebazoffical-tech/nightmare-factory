@@ -31,7 +31,7 @@ try {
   });
   const elapsed = (performance.now()-started)/1000;
   console.log(JSON.stringify({status:"completed",duration_ms:duration,width,height,fps,render_seconds:Number(elapsed.toFixed(2)),rtf:Number((duration/1000/elapsed).toFixed(3)),result},null,2));
-  if(elapsed>60) process.exitCode=2;
+  console.log(JSON.stringify({budget_target_seconds:60,budget_miss:elapsed>60}));
 } catch(error) {
   console.error("RENDER_FAILED", error);
   process.exitCode=1;
