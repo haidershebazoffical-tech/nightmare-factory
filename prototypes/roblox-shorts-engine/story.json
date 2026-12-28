@@ -1,0 +1,21 @@
+{
+  "title": "The Visitor Behind Me",
+  "format": "vertical",
+  "fps": 30,
+  "captions": true,
+  "music": "audio/bg.mp3",
+  "musicVolume": 0.10,
+  "voice": { "provider": "free", "id": "en-US-GuyNeural" },
+  "keys": ["2:13", "empty", "message", "turn around", "breathing", "inside"],
+  "places": [
+    { "name": "the empty suburban street", "lines": [1, 2, 3, 4, 5], "build": "world:suburb", "theme": "night", "seed": 91 }
+  ],
+  "beats": [
+    { "line": "At two thirteen in the morning, I heard someone walking outside my bedroom.", "style": "town", "scene": "nightmare", "seconds": 2.4, "speaker": "Noah", "emotion": "worried", "delivery": "quiet" },
+    { "line": "When I looked outside, the street was completely empty.", "style": "town", "scene": "nightmare", "seconds": 2.2, "speaker": "Noah", "emotion": "uneasy", "delivery": "whisper" },
+    { "line": "Then my phone lit up with one message: do not turn around.", "style": "town", "scene": "nightmare", "seconds": 2.5, "speaker": "Noah", "emotion": "afraid", "delivery": "tense" },
+    { "line": "I felt cold breathing against the back of my neck.", "style": "town", "scene": "nightmare", "seconds": 2.3, "speaker": "Noah", "emotion": "terrified", "delivery": "whisper" },
+    { "line": "And then the footsteps started inside my room.", "style": "town", "scene": "nightmare", "seconds": 2.1, "speaker": "Noah", "emotion": "panic", "delivery": "shout" }
+  ],
+  "sound": { "bed": "none", "music": -18 }
+}
