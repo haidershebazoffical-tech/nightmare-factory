@@ -117,8 +117,11 @@ def build_scene(index, destination):
     cylinder_between("Daniel right arm", (-0.05, 0.0, 1.55), (0.12, -0.25, 1.05), 0.13, fabric)
     sphere("Daniel left hand", (-1.05, -0.05, 0.82), (0.13, 0.12, 0.15), skin)
     sphere("Daniel right hand", (0.12, -0.25, 1.04), (0.13, 0.12, 0.15), skin)
-    sphere("Daniel left eye", (-0.59, -0.395, 1.99), (0.045, 0.025, 0.06), eye)
-    sphere("Daniel right eye", (-0.31, -0.395, 1.99), (0.045, 0.025, 0.06), eye)
+    left_eye = sphere("Daniel left eye", (-0.59, -0.395, 1.99), (0.045, 0.025, 0.06), eye)
+    right_eye = sphere("Daniel right eye", (-0.31, -0.395, 1.99), (0.045, 0.025, 0.06), eye)
+    mouth = sphere("Daniel mouth", (-0.45, -0.415, 1.77), (0.075, 0.025, 0.025), black)
+    left_brow = sphere("Daniel left eyebrow", (-0.59, -0.405, 2.09), (0.09, 0.025, 0.025), hair)
+    right_brow = sphere("Daniel right eyebrow", (-0.31, -0.405, 2.09), (0.09, 0.025, 0.025), hair)
 
     # Phone in foreground, with a scene-dependent screen message.
     cube("Phone body", (1.25, -1.05, 0.12), (0.48, 0.78, 0.09), black, 0.06)
@@ -208,6 +211,18 @@ def build_scene(index, destination):
         hair_obj.keyframe_insert(data_path="location")
         torso.location.z = 1.15 + (0.025 if frame == 60 else 0.0)
         torso.keyframe_insert(data_path="location")
+        # A visible reaction: eyelids narrow and the mouth opens as Daniel notices the entity.
+        eye_scale = (0.045, 0.025, 0.06) if frame == 1 else ((0.045, 0.025, 0.035) if frame == 60 else (0.045, 0.025, 0.06))
+        left_eye.scale = eye_scale
+        right_eye.scale = eye_scale
+        left_eye.keyframe_insert(data_path="scale")
+        right_eye.keyframe_insert(data_path="scale")
+        mouth.scale = (0.075, 0.025, 0.025 if frame != 120 else 0.095)
+        mouth.keyframe_insert(data_path="scale")
+        left_brow.rotation_euler[1] = 0.0 if frame == 1 else (0.12 if frame == 120 else 0.04)
+        right_brow.rotation_euler[1] = 0.0 if frame == 1 else (-0.12 if frame == 120 else -0.04)
+        left_brow.keyframe_insert(data_path="rotation_euler")
+        right_brow.keyframe_insert(data_path="rotation_euler")
         if shadow_parts:
             for part in shadow_parts:
                 part.location.y = 1.9 - (frame - 1) / 119 * (0.65 + 0.12 * (index - 3))
