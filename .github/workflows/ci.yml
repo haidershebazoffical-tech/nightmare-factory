@@ -51,8 +51,13 @@ jobs:
           python -m pip install -r requirements.txt
       - name: Run automated tests
         run: python -m unittest discover -s tests -v
-      - name: Generate stories and production assets
+      - name: Generate stories, assets, and multi-shot manifests
         run: python main.py
+      - name: Validate generated shot manifests (short development stories)
+        run: |
+          for language in it en de hi; do
+            python quality_gate.py --manifest "output/production/manifests/manifest_${language}.json" --min-duration 0
+          done
       - name: Render procedural 3D scene(s) with Blender
         if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'scene-test'
         env:
