@@ -10,7 +10,7 @@ class RobloxPromptEngineTests(unittest.TestCase):
         prompt = create_character_prompt(get_character("CHAR_001")).lower()
         self.assertIn("roblox", prompt)
         self.assertIn("blocky", prompt)
-        self.assertIn("same", prompt)
+        self.assertIn("identical", prompt)
 
     def test_scene_prompt_contains_action_camera_and_continuity(self):
         scene = {"narration": "Daniel hears a phone ringing in the dark."}
