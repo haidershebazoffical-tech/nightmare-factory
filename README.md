@@ -15,11 +15,12 @@ Italian, English, German and Hindi.
 - Final H.264 MP4, vertical 9:16.
 
 ## Run entirely from an iPhone
+Every push to main automatically creates an Italian video. To choose another language:
 1. Open [GitHub Actions](https://github.com/haidershebazoffical-tech/nightmare-factory/actions) in Safari.
 2. Select **Nightmare Factory CI** and tap **Run workflow**.
-3. Choose a language (it, en, de, hi), then confirm **Run workflow**.
+3. Choose it, en, de, or hi and confirm.
 4. Wait for the run to finish successfully.
-5. Open the run and download the language-named artifact.
+5. Open the run and download its artifact ZIP.
 6. In the iPhone Files app, open the ZIP. The finished MP4 is inside the videos folder.
 
 The workflow runs on GitHub's hosted computer. No PC, local Python installation, ComfyUI, or manual scene assembly is needed.
