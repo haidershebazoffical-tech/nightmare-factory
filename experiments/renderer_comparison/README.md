@@ -6,7 +6,7 @@ The benchmark uses a single 5-second horror scene brief at 720x1280 and 30 fps (
 
 - HyperFrames: HTML/CSS/GSAP composition, rendered with the official CLI (the CLI receives the project directory containing index.html).
 - ManimGX: Python scene rendered with the official `manimgx render` CLI.
-- Motion Canvas: not yet included in the MP4 timing matrix. Its project scaffolder is available, but a reproducible headless MP4 export path must be verified before claiming a fair render comparison. A build-only smoke test would not count as a video benchmark.
+- Motion Canvas: not yet included in the MP4 timing matrix. Its project scaffolder is available, but a reproducible headless MP4 export path must be verified before claiming a fair render comparison. The official workflow documents rendering through the editor's RENDER control and frame-sequence output; the FFmpeg exporter is configured through the editor. There is no documented standalone headless CLI in the official docs, and an open upstream issue discusses this exact headless-rendering gap. For now Motion Canvas stays out of the fair MP4 timing matrix rather than claiming an unverified pipeline.
 
 ## First successful benchmark (2026-12-28)
 
@@ -15,7 +15,7 @@ The benchmark uses a single 5-second horror scene brief at 720x1280 and 30 fps (
 | HyperFrames | Yes | 6.1 s (CLI reports); 14 s wall-clock step | 720x1280, 30 fps, 5.0 s |
 | ManimGX | Yes | 19.5 s (renderer reports); 20 s wall-clock step | 720x1280, 30 fps, 5.03 s |
 
-HyperFrames is currently faster on this CPU-only runner. These timings are for a simple 5-second scene and do not establish 60-second production performance or visual quality. ManimGX's initial caption was flagged as too small; the scene now increases its font size and requires a fresh run.
+HyperFrames is currently faster on this CPU-only runner. These timings are for a simple 5-second scene and do not establish 60-second production performance or visual quality. ManimGX's caption was initially too small; after increasing it, the automated layout check detected an overlap with the phone. The caption has now been moved lower and requires one final layout verification.
 
 ## Run
 
