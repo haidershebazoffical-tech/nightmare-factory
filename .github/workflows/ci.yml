@@ -22,10 +22,12 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install video tools
+      - name: Verify video tools
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          ffmpeg -version
+          fc-match "DejaVu Sans"
+      - name: Install Python dependencies
+        run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
       - name: Run automated tests
@@ -33,12 +35,14 @@ jobs:
       - name: Generate stories and production assets
         run: python main.py
       - name: Render complete narrated video
-        if: github.event_name == 'workflow_dispatch'
-        run: python video_renderer.py --language "${{ inputs.language }}"
+        if: github.event_name != 'pull_request'
+        env:
+          VIDEO_LANGUAGE: ${{ inputs.language || 'it' }}
+        run: python video_renderer.py --language "$VIDEO_LANGUAGE"
       - name: Upload production assets and finished video
         uses: actions/upload-artifact@v4
         with:
-          name: nightmare-factory-${{ github.event.inputs.language || 'assets' }}
+          name: nightmare-factory-${{ inputs.language || 'it' }}
           path: output/
           if-no-files-found: error
           retention-days: 7
