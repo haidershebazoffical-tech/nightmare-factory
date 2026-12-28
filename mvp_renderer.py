@@ -126,14 +126,14 @@ def render(language="it", output_root="output"):
         subtitle_scenes.append({"start": start, "end": end, "narration": scene["narration"]})
 
     subtitle = videos / "nightmare_factory_mvp_it.srt"
-    subtitle.write_text(build_word_srt(subtitle_scenes, language, max_words=4, max_chars=28), encoding="utf-8")
+    subtitle.write_text(build_word_srt(subtitle_scenes, language, max_words=1, max_chars=18), encoding="utf-8")
     concat = work / "concat.txt"
     concat.write_text("".join(f"file '{clip.resolve()}'\n" for clip in clips), encoding="utf-8")
     final = videos / "nightmare_factory_mvp_it.mp4"
     subtitle_filter = str(subtitle.resolve()).replace("\\", "\\\\").replace(":", "\\:")
     subprocess.run([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-        "-vf", f"subtitles='{subtitle_filter}':force_style='FontName=DejaVu Sans,FontSize=16,Bold=1,Outline=1,Shadow=0,BorderStyle=1,Alignment=2,MarginV=35'",
+        "-vf", f"subtitles='{subtitle_filter}':force_style='FontName=DejaVu Sans,FontSize=19,Bold=1,Outline=2,Shadow=0,BorderStyle=1,Alignment=2,MarginV=48'",
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(final)
     ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
