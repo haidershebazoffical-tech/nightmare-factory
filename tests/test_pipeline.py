@@ -23,6 +23,7 @@ class StoryEngineTests(unittest.TestCase):
                     self.assertEqual(scene["end"] - scene["start"], 10)
                     self.assertTrue(scene["narration"])
                     self.assertTrue(scene["visual_prompt"])
+                    self.assertGreaterEqual(len(scene["narration"].split()), 18)
 
     def test_unsupported_language_raises_value_error(self):
         with self.assertRaises(ValueError):
