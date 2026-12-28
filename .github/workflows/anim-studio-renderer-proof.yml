@@ -1,0 +1,93 @@
+name: anim-studio renderer proof
+
+on:
+  push:
+    branches:
+      - experiment/anim-studio-renderer-proof
+    paths:
+      - ".github/workflows/anim-studio-renderer-proof.yml"
+      - "docs/ANIM_STUDIO_RENDERER_AUDIT.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anim-studio-renderer-proof
+  cancel-in-progress: true
+
+jobs:
+  render-m0-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Nightmare Factory
+        uses: actions/checkout@v4
+
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends curl ca-certificates xz-utils ffmpeg python3
+          ffmpeg -version | head -n 1
+
+      - name: Clone pinned anim-studio source
+        run: |
+          git clone https://github.com/DvaitAI-tech/anim-studio.git /tmp/anim-studio
+          git -C /tmp/anim-studio checkout 58c258f674788360ed855eceb0cfdbedfff7a65b
+          git -C /tmp/anim-studio rev-parse HEAD | tee upstream-commit.txt
+          test "$(cat upstream-commit.txt)" = "58c258f674788360ed855eceb0cfdbedfff7a65b"
+          test -f /tmp/anim-studio/render_blender.py
+
+      - name: Install Blender 4.5.3
+        run: |
+          curl -L --fail --retry 3 -o /tmp/blender.tar.xz https://download.blender.org/release/Blender4.5/blender-4.5.3-linux-x64.tar.xz
+          mkdir -p /opt/blender
+          tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+          /opt/blender/blender --version | head -n 2
+          echo "/opt/blender" >> "$GITHUB_PATH"
+
+      - name: Download licensed animated GLB proof asset
+        run: |
+          mkdir -p /tmp/anim-studio/assets/characters out
+          curl -L --fail --retry 3 -o /tmp/anim-studio/assets/characters/CesiumMan.glb https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/glTF-Binary/CesiumMan.glb
+          cat > asset-license.txt <<'EOF'
+          Asset: CesiumMan.glb
+          Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan
+          License: CC BY 4.0 (verify upstream asset metadata before reuse/redistribution)
+          Purpose: temporary technical renderer proof only.
+          EOF
+          test -s /tmp/anim-studio/assets/characters/CesiumMan.glb
+          ls -lh /tmp/anim-studio/assets/characters/CesiumMan.glb
+
+      - name: Inspect renderer CLI and run six-second M0 proof
+        working-directory: /tmp/anim-studio
+        run: |
+          /opt/blender/blender --background --python render_blender.py -- --help || true
+          /opt/blender/blender --background --python render_blender.py -- --model assets/characters/CesiumMan.glb --aspect 9x16 --seconds 6 --out "$GITHUB_WORKSPACE/out/anim-studio-proof"
+
+      - name: Validate MP4 and capture frames
+        run: |
+          set -e
+          find out -type f -maxdepth 3 -print
+          MP4="$(find out -type f -name '*.mp4' -print -quit)"
+          test -n "$MP4"
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json "$MP4" | tee out/ffprobe.json
+          ffmpeg -y -sseof -1 -i "$MP4" -frames:v 1 out/end.jpg
+          ffmpeg -y -ss 0 -i "$MP4" -frames:v 1 out/start.jpg
+          DURATION="$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 "$MP4")"
+          python3 -c "import sys; d=float(sys.argv[1]); assert 5.5 <= d <= 7.5, d" "$DURATION"
+          cp "$MP4" out/anim-studio-proof.mp4
+          echo "MP4=$MP4" >> "$GITHUB_STEP_SUMMARY"
+          cat out/ffprobe.json >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload proof and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anim-studio-renderer-proof
+          path: |
+            out/
+            upstream-commit.txt
+            asset-license.txt
+          if-no-files-found: warn
+          retention-days: 7
