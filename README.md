@@ -1,28 +1,44 @@
-NIGHTMARE FACTORY AI 👻
+# NIGHTMARE FACTORY AI 👻
 
-An automated horror story and 2D animation production system.
+An automated horror-story production project, designed for vertical 2D animated videos.
 
-Supported languages
+## Supported languages
 
-* English 🇬🇧
-* Hindi 🇮🇳
-* Italian 🇮🇹
-* German 🇩🇪
+- English 🇬🇧
+- Hindi 🇮🇳
+- Italian 🇮🇹
+- German 🇩🇪
 
-Main features
+## Current capabilities
 
-* Original horror story generation
-* Cultural adaptation and translation
-* 2D character and scene animation
-* AI voice narration
-* Automatic subtitles
-* Vertical video rendering
-* YouTube publishing
+- Generate structured horror stories (six scenes / 60 seconds).
+- Generate character descriptions and scene animation plans.
+- Export consistent 9:16 image prompts for every scene.
+- Keep a stable character reference and negative prompt across scenes.
+- Run automated tests with Python's standard library.
+- Run CI checks with GitHub Actions.
 
-Project goal
+## Run locally
 
-Create original horror videos automatically with a zero-cost software stack.
+Requires Python 3.12 or newer. No third-party Python packages are currently required.
 
-Status
+```bash
+python -m unittest discover -s tests -v
+python main.py
+```
 
-Development — Version 0.1.0
+Generated files are written to `output/`:
+
+- `characters/` — character reference data.
+- `stories/` — story JSON for each language.
+- `scenes/` — animation scene plans.
+- `images/` — provider-neutral image prompt manifests.
+
+## Image rendering status
+
+The project currently prepares image-generation prompts; it does not yet render PNG images.
+A rendering provider (for example, a self-hosted ComfyUI server) must be configured for actual image generation. This keeps the core project free of mandatory paid API keys.
+
+## Project status
+
+Development — Version 0.2.0
