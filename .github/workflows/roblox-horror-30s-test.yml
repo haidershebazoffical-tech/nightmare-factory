@@ -1,0 +1,104 @@
+name: Roblox Horror 30s Visual Test — blocking QA
+on:
+  push:
+    branches: [experiment/horror-30s-visual-test]
+    paths:
+      - ".github/workflows/roblox-horror-30s-test.yml"
+      - "prototypes/roblox-shorts-engine/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: roblox-horror-30s-visual-test
+  cancel-in-progress: true
+jobs:
+  render-horror-30s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout isolated experiment
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: ""
+      - name: Fetch upstream Roblox Shorts Engine
+        run: |
+          git clone --depth 1 https://github.com/bibek0k/Roblox-Shorts-Engine.git vendor/Roblox-Shorts-Engine
+          git -C vendor/Roblox-Shorts-Engine rev-parse HEAD | tee upstream-commit.txt
+          mkdir -p work/roblox-shorts
+          cp -a vendor/Roblox-Shorts-Engine/roblox-shorts/template/. work/roblox-shorts/
+          cp prototypes/roblox-shorts-engine/story.json work/roblox-shorts/story.json
+          cp prototypes/roblox-shorts-engine/nightmare.js work/roblox-shorts/scenes/nightmare.js
+          node --check work/roblox-shorts/scenes/nightmare.js
+      - name: Install engine and browser
+        working-directory: work/roblox-shorts
+        run: |
+          npm install --no-fund --no-audit
+          npm install --no-save --no-fund --no-audit ffmpeg-static
+          FFMPEG_BIN="$(node -p "require('ffmpeg-static')")"
+          test -x "$FFMPEG_BIN"
+          echo "$(dirname "$FFMPEG_BIN")" >> "$GITHUB_PATH"
+          "$FFMPEG_BIN" -version | head -n 1
+          npx puppeteer browsers install chrome
+          python - <<'PY'
+          from pathlib import Path
+          setup = Path("setup.mjs")
+          s = setup.read_text()
+          a = "puppeteer.launch({ headless: true })"
+          b = "puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'] })"
+          if a not in s: raise SystemExit("Could not locate setup.mjs browser launch")
+          setup.write_text(s.replace(a, b))
+          render = Path("render.mjs")
+          s = render.read_text()
+          a = "args: ['--enable-webgl'"
+          b = "args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--enable-webgl'"
+          if a not in s: raise SystemExit("Could not locate render.mjs browser launch")
+          render.write_text(s.replace(a, b))
+          PY
+          CHROME="$(find "$HOME/.cache/puppeteer" -type f -path '*/chrome-linux64/chrome' | head -n 1)"
+          test -n "$CHROME"
+          ldd "$CHROME" | tee chrome-ldd.txt
+          if grep -q "not found" chrome-ldd.txt; then exit 1; fi
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --dump-dom about:blank > chrome-smoke-test.html
+          node setup.mjs
+      - name: Generate free narration and validate story
+        working-directory: work/roblox-shorts
+        run: |
+          node voice.mjs check
+          node voice.mjs make --pause 0.08
+          node render.mjs check | tee story-timing.txt
+          DURATION=$(awk '/^Total / {gsub(/s$/, "", $2); print $2}' story-timing.txt)
+          python -c "import sys; d=float(sys.argv[1]); assert 27.0 <= d <= 35.0, f'Voice/story timing outside 27-35 seconds: {d}'" "$DURATION"
+      - name: Render 30-second horror video
+        working-directory: work/roblox-shorts
+        env:
+          FK_GL: software
+        run: |
+          node render.mjs stills
+          node render.mjs video --until 35 --out out/nightmare-30s.mp4 --res 540 --lite
+          test -s out/nightmare-30s.mp4
+          DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/nightmare-30s.mp4 | tee duration.txt)
+          python -c "import sys; d=float(sys.argv[1]); assert 27.0 <= d <= 35.5, f'Unexpected video duration: {d}'" "$DURATION"
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 out/nightmare-30s.mp4 | tee video-info.txt
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1 out/nightmare-30s.mp4 | tee audio-info.txt
+      - name: Upload video and diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightmare-factory-roblox-horror-30s-visual-test
+          path: |
+            work/roblox-shorts/out/nightmare-30s.mp4
+            work/roblox-shorts/stills/
+            work/roblox-shorts/voice/
+            work/roblox-shorts/story-timing.txt
+            work/roblox-shorts/duration.txt
+            work/roblox-shorts/video-info.txt
+            work/roblox-shorts/audio-info.txt
+            work/roblox-shorts/*.log
+            work/roblox-shorts/chrome-ldd.txt
+            work/roblox-shorts/chrome-smoke-test.html
+            upstream-commit.txt
+          if-no-files-found: warn
+          retention-days: 7
