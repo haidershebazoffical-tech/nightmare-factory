@@ -67,3 +67,8 @@ If the constrained proof passes, compare it with the current renderer on the sam
 - Upstream architecture: https://github.com/DvaitAI-tech/anim-studio/blob/main/docs/ARCHITECTURE.md
 - Character pipeline and asset baking: https://github.com/DvaitAI-tech/anim-studio/blob/main/docs/CHARACTER_PIPELINE.md
 - Blender: https://www.blender.org/
+
+
+## Headless runner dependency follow-up
+
+The first isolated M0 CI attempt reached Blender 4.5.3 and imported the CC BY 4.0 CesiumMan GLB, but Blender aborted because the GitHub runner lacked `libEGL.so.1`. The workflow now installs Mesa/EGL runtime libraries and sets software/surfaceless rendering variables for the retry. This is an environment correction only; no successful MP4 is claimed until the artifact is probed and visually inspected.
