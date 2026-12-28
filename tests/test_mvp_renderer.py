@@ -21,6 +21,14 @@ class MvpRendererTests(unittest.TestCase):
                 self.assertTrue(target.exists())
                 self.assertGreater(target.stat().st_size, 1000)
 
+    def test_story_frames_change_over_time(self):
+        with tempfile.TemporaryDirectory() as directory:
+            first = Path(directory) / "first.png"
+            later = Path(directory) / "later.png"
+            draw_frame("closet", first, frame=0)
+            draw_frame("closet", later, frame=40)
+            self.assertNotEqual(first.read_bytes(), later.read_bytes())
+
     def test_captions_reveal_one_word_at_a_time(self):
         srt = build_word_srt(
             [{"start": 0, "end": 5, "narration": "Marta sente bussare"}],
