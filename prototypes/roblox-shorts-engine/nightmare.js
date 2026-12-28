@@ -7,10 +7,10 @@ export default {
     setThree(THREE)
     await loadFonts()
 
-    // The storyboard is a bedroom story, so build a real furnished bedroom.
+    // indoor() returns the THREE.Group itself, not a wrapper object.
+    // Its built-in point lights provide the bedroom's night lighting.
     const room = indoor({ kind: 'bedroom', at: [200, 0, 0], seed: 91, night: true })
-    scene.add(room.root)
-    scene.fog = room.fog
+    scene.add(room)
 
     const hero = Classic({
       name: 'Daniel', skin: '#b98b68',
@@ -30,11 +30,11 @@ export default {
     phoneGlow.position.set(200.8, 2.2, 2.6)
     scene.add(phoneGlow)
 
-    return { hero, shadow, mood: room.mood, room, phoneGlow }
+    return { hero, shadow, phoneGlow }
   },
 
   update(env) {
-    const { state: S, index: k, raw } = env
+    const { state: S, index: k } = env
     const d = direct(env, [S.hero, S.shadow])
 
     // The room's origin is x=200. Character positions stay on y=0.
@@ -54,7 +54,6 @@ export default {
       d.insert('phone')
       d.allowEmpty() // Intentional phone insert while Daniel narrates off-screen.
       d.talk(S.hero)
-      S.phoneGlow.intensity = 12
     } else if (k === 3) {
       d.show(S.hero, ...heroPos, 180, 'scared')
       d.show(S.shadow, ...visitorPos, 0, 'scared')
@@ -69,7 +68,6 @@ export default {
     }
 
     S.phoneGlow.intensity = k === 2 ? 12 : 5
-    S.mood('night', [200, 0, 0])
     d.done()
   },
 
