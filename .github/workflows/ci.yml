@@ -1,7 +1,7 @@
 name: Nightmare Factory CI
 
 concurrency:
-  group: nightmare-factory-${{ github.ref }}
+  group: nightmare-factory-controlled-${{ github.ref }}
   cancel-in-progress: true
 on:
   push:
