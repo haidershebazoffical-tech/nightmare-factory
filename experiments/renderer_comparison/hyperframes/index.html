@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=720,height=1280">
+<meta charset="utf-8"><meta name="viewport" content="width=720,height=1280"><script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#050609;font-family:Arial,sans-serif}
 #scene{position:relative;width:720px;height:1280px;background:radial-gradient(ellipse at 50% 42%,#25252a 0,#101116 48%,#030407 100%);overflow:hidden}
@@ -25,5 +25,5 @@ tl.to(".light",{opacity:.08,duration:.08,yoyo:true,repeat:1},1.05);
 tl.to(".shadow",{opacity:.85,scaleX:1.3,duration:.45,ease:"power2.in"},2.15);
 tl.to(".screen",{opacity:1,duration:.18},3.05);
 tl.to(".handle",{rotation:13,duration:.35,transformOrigin:"50% 50%",yoyo:true,repeat:1,ease:"power1.inOut"},4.05);
-window.__timelines["main"]=tl;tl.seek(0);
+window.__timelines = window.__timelines || {}; window.__timelines["main"]=tl;
 </script></body></html>
