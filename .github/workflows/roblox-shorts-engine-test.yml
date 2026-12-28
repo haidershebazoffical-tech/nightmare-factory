@@ -2,7 +2,7 @@ name: Roblox Shorts Engine horror prototype
 
 on:
   push:
-    branches: [experiment/roblox-shorts-engine-test]
+    branches: [experiment/roblox-shorts-engine-test, experiment/roblox-shorts-prompt-upgrade]
     paths:
       - ".github/workflows/roblox-shorts-engine-test.yml"
       - "prototypes/roblox-shorts-engine/**"
@@ -25,6 +25,20 @@ jobs:
 
       - name: Validate cinematic prompt generation
         run: python -m unittest discover -s tests -p 'test_roblox_prompt_engine.py' -v
+
+      - name: Generate and validate all four cinematic storyboards
+        run: |
+          python scene_generator.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for lang in ("it", "en", "de", "hi"):
+              path = Path("output/scenes") / f"scenes_{lang}.json"
+              data = json.loads(path.read_text(encoding="utf-8"))
+              assert len(data["scenes"]) == 6, (lang, len(data["scenes"]))
+              assert all(s["visual_prompt"] and s["camera_motion"] for s in data["scenes"])
+              print(f"{lang}: {len(data['scenes'])} cinematic scenes OK")
+          PY
 
       - name: Set up Node
         uses: actions/setup-node@v4
