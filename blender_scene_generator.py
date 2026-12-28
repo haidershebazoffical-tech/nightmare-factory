@@ -110,9 +110,9 @@ def build_scene(index, destination):
     cube("Nightstand", (1.75, 1.0, 0.55), (0.85, 0.75, 1.05), wood, 0.05)
 
     # Daniel: simple but volumetric stylized human figure.
-    sphere("Daniel head", (-0.45, -0.05, 1.92), (0.42, 0.38, 0.5), skin)
-    sphere("Daniel hair", (-0.45, -0.01, 2.23), (0.43, 0.39, 0.26), hair)
-    sphere("Daniel torso", (-0.45, 0.0, 1.15), (0.55, 0.32, 0.72), fabric)
+    head = sphere("Daniel head", (-0.45, -0.05, 1.92), (0.42, 0.38, 0.5), skin)
+    hair_obj = sphere("Daniel hair", (-0.45, -0.01, 2.23), (0.43, 0.39, 0.26), hair)
+    torso = sphere("Daniel torso", (-0.45, 0.0, 1.15), (0.55, 0.32, 0.72), fabric)
     cylinder_between("Daniel left arm", (-0.86, 0.0, 1.55), (-1.05, -0.05, 0.85), 0.13, fabric)
     cylinder_between("Daniel right arm", (-0.05, 0.0, 1.55), (0.12, -0.25, 1.05), 0.13, fabric)
     sphere("Daniel left hand", (-1.05, -0.05, 0.82), (0.13, 0.12, 0.15), skin)
@@ -131,13 +131,15 @@ def build_scene(index, destination):
         add_text("INCOMING", (1.02, -0.73, 0.19), 0.065, eye)
 
     # The shadow grows and approaches across the final three scenes.
+    shadow_parts = []
     if index >= 3:
         size = 0.9 + (index - 3) * 0.42
         x = 1.65 - (index - 3) * 0.22
-        sphere("The shadow head", (x, 1.9, 2.0), (0.42 * size, 0.22, 0.52 * size), black)
-        sphere("The shadow body", (x, 1.92, 0.95), (0.62 * size, 0.25, 1.0 * size), black)
-        cylinder_between("Shadow left arm", (x - 0.35, 1.88, 1.5), (x - 0.75 * size, 1.65, 0.45), 0.16 * size, black)
-        cylinder_between("Shadow right arm", (x + 0.35, 1.88, 1.5), (x + 0.75 * size, 1.65, 0.45), 0.16 * size, black)
+        shadow_head = sphere("The shadow head", (x, 1.9, 2.0), (0.42 * size, 0.22, 0.52 * size), black)
+        shadow_body = sphere("The shadow body", (x, 1.92, 0.95), (0.62 * size, 0.25, 1.0 * size), black)
+        shadow_left = cylinder_between("Shadow left arm", (x - 0.35, 1.88, 1.5), (x - 0.75 * size, 1.65, 0.45), 0.16 * size, black)
+        shadow_right = cylinder_between("Shadow right arm", (x + 0.35, 1.88, 1.5), (x + 0.75 * size, 1.65, 0.45), 0.16 * size, black)
+        shadow_parts = [shadow_head, shadow_body, shadow_left, shadow_right]
 
     # 3D digital clock.
     add_text("03:00 AM", (0.95, 2.66, 3.55), 0.2, glow)
@@ -159,6 +161,7 @@ def build_scene(index, destination):
 
     bpy.ops.object.camera_add(location=(0.0, -7.5, 2.7))
     camera = bpy.context.object
+    camera.name = "Animated horror camera"
     camera.data.lens = 42
     point_camera(camera, (0.0, 1.0, 1.65))
     bpy.context.scene.camera = camera
@@ -170,7 +173,14 @@ def build_scene(index, destination):
     scene.render.resolution_x = WIDTH
     scene.render.resolution_y = HEIGHT
     scene.render.resolution_percentage = 100
-    scene.render.image_settings.file_format = "PNG"
+    scene.render.fps = 12
+    scene.frame_start = 1
+    scene.frame_end = 120
+    scene.render.image_settings.file_format = "FFMPEG"
+    scene.render.ffmpeg.format = "MPEG4"
+    scene.render.ffmpeg.codec = "H264"
+    scene.render.ffmpeg.constant_rate_factor = "MEDIUM"
+    scene.render.ffmpeg.ffmpeg_preset = "REALTIME"
     scene.render.film_transparent = False
     scene.world.color = (0.004, 0.006, 0.015)
     scene.view_settings.view_transform = "Standard"
@@ -180,8 +190,43 @@ def build_scene(index, destination):
     scene.camera.data.dof.use_dof = True
     scene.camera.data.dof.focus_object = bpy.data.objects.get("Daniel head")
     scene.camera.data.dof.aperture_fstop = 3.2
-    bpy.ops.render.render(write_still=True)
-    print("Rendered 3D scene:", destination)
+
+    # Real keyframed motion: a slow camera push, Daniel reacting, and the entity closing in.
+    for frame, offset in ((1, 0.0), (60, 0.10), (120, 0.28)):
+        scene.frame_set(frame)
+        camera.location = (offset * 0.25, -7.5 + offset, 2.7 + offset * 0.08)
+        point_camera(camera, (0.0, 1.0, 1.65))
+        camera.keyframe_insert(data_path="location")
+        camera.keyframe_insert(data_path="rotation_euler")
+        head.rotation_euler[2] = 0.0 if frame == 1 else (0.10 if frame == 60 else -0.24)
+        head.location.z = 1.92 if frame == 1 else (1.96 if frame == 60 else 1.88)
+        head.keyframe_insert(data_path="rotation_euler")
+        head.keyframe_insert(data_path="location")
+        hair_obj.rotation_euler = head.rotation_euler
+        hair_obj.location.z = head.location.z + 0.31
+        hair_obj.keyframe_insert(data_path="rotation_euler")
+        hair_obj.keyframe_insert(data_path="location")
+        torso.location.z = 1.15 + (0.025 if frame == 60 else 0.0)
+        torso.keyframe_insert(data_path="location")
+        if shadow_parts:
+            for part in shadow_parts:
+                part.location.y = 1.9 - (frame - 1) / 119 * (0.65 + 0.12 * (index - 3))
+                part.keyframe_insert(data_path="location")
+                part.rotation_euler[2] = (frame - 1) / 119 * 0.16
+                part.keyframe_insert(data_path="rotation_euler")
+        fill.data.energy = 35 if frame == 1 else (12 if frame == 60 else 55)
+        fill.data.keyframe_insert(data_path="energy")
+        key.data.energy = 420 if frame != 60 else 260
+        key.data.keyframe_insert(data_path="energy")
+
+    # Smooth interpolation between all animation poses.
+    if scene.animation_data and scene.animation_data.action:
+        for curve in scene.animation_data.action.fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = "BEZIER"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.render.render(animation=True)
+    print("Rendered animated 3D scene:", destination)
 
 
 def main():
@@ -194,7 +239,7 @@ def main():
     if len(scenes) != 6:
         raise ValueError("The 3D renderer expects exactly six scenes.")
     for index in range(6):
-        build_scene(index, root / f"scene_{index + 1}.png")
+        build_scene(index, root / f"scene_{index + 1}.mp4")
 
 
 if __name__ == "__main__":
