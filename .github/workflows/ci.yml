@@ -1,14 +1,19 @@
 name: Nightmare Factory CI
-
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
+    inputs:
+      language:
+        description: "Language for the finished short video"
+        required: true
+        type: choice
+        options: [it, en, de, hi]
+        default: it
 jobs:
-  test-and-generate:
+  test-and-render:
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -17,14 +22,23 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install video tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
       - name: Run automated tests
         run: python -m unittest discover -s tests -v
-      - name: Generate production assets
+      - name: Generate stories and production assets
         run: python main.py
-      - name: Upload assets for mobile download
+      - name: Render complete narrated video
+        if: github.event_name == 'workflow_dispatch'
+        run: python video_renderer.py --language "${{ inputs.language }}"
+      - name: Upload production assets and finished video
         uses: actions/upload-artifact@v4
         with:
-          name: nightmare-factory-assets
+          name: nightmare-factory-${{ github.event.inputs.language || 'assets' }}
           path: output/
           if-no-files-found: error
           retention-days: 7
