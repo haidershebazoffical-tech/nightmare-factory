@@ -5,18 +5,111 @@
   "captions": true,
   "music": "audio/bg.mp3",
   "musicVolume": 0.1,
-  "voice": {"provider": "free", "id": "en-US-GuyNeural"},
-  "keys": ["3 AM", "unknown call", "own voice", "locked door", "shadow", "closet"],
-  "places": [{"name": "Daniel's bedroom", "lines": [1,2,3,4,5,6,7,8], "build": "room:bedroom"}],
-  "beats": [
-    {"line":"At exactly three in the morning, Daniel woke up to his phone ringing on the nightstand.", "style":"town","scene":"nightmare","seconds":4,"speaker":"Daniel","emotion":"worried","delivery":"quiet"},
-    {"line":"The number was hidden, but when he answered, he heard his own voice whispering his name.", "style":"town","scene":"nightmare","seconds":4,"speaker":"Daniel","emotion":"uneasy","delivery":"whisper"},
-    {"line":"Then the voice said, do not open the bedroom door. Something is standing outside.", "style":"town","scene":"nightmare","seconds":4,"speaker":"Daniel","emotion":"afraid","delivery":"tense"},
-    {"line":"Daniel looked at the door. The handle slowly turned, even though he had locked it.", "style":"town","scene":"nightmare","seconds":4,"speaker":"Daniel","emotion":"scared","delivery":"tense"},
-    {"line":"His phone rang again. This time the caller ID showed Daniel, calling from inside the room.", "style":"town","scene":"nightmare","seconds":4,"speaker":"Daniel","emotion":"shocked","delivery":"whisper"},
-    {"line":"A second voice came from behind him and calmly repeated every word he had just said.", "style":"town","scene":"nightmare","seconds":4,"speaker":"Daniel","emotion":"terrified","delivery":"whisper"},
-    {"line":"He turned toward the closet. The darkness inside was shaped exactly like a person.", "style":"town","scene":"nightmare","seconds":4,"speaker":"Daniel","emotion":"panic","delivery":"quiet"},
-    {"line":"Then his phone lit up with one final message: stop looking at the closet. I am behind you.", "style":"town","scene":"nightmare","seconds":5,"speaker":"Daniel","emotion":"panic","delivery":"shout"}
+  "voice": {
+    "provider": "free",
+    "id": "en-US-GuyNeural"
+  },
+  "keys": [
+    "3 AM",
+    "unknown call",
+    "own voice",
+    "locked door",
+    "shadow",
+    "closet"
   ],
-  "sound": {"bed":"none","music":-18}
+  "places": [
+    {
+      "name": "Daniel's bedroom",
+      "lines": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "build": "room:bedroom"
+    }
+  ],
+  "beats": [
+    {
+      "line": "At exactly three in the morning, Daniel woke up to his phone ringing on the nightstand.",
+      "style": "town",
+      "scene": "nightmare",
+      "seconds": 4,
+      "speaker": "Daniel",
+      "emotion": "worried",
+      "delivery": "quiet"
+    },
+    {
+      "line": "The number was hidden, but when he answered, he heard his own voice whispering his name.",
+      "style": "town",
+      "scene": "nightmare",
+      "seconds": 4,
+      "speaker": "Daniel",
+      "emotion": "uneasy",
+      "delivery": "whisper"
+    },
+    {
+      "line": "Then the voice said, do not open the bedroom door. Something is standing outside.",
+      "style": "town",
+      "scene": "nightmare",
+      "seconds": 4,
+      "speaker": "Daniel",
+      "emotion": "afraid",
+      "delivery": "tense"
+    },
+    {
+      "line": "Daniel looked at the door. The handle slowly turned, even though he had locked it.",
+      "style": "town",
+      "scene": "nightmare",
+      "seconds": 4,
+      "speaker": "Daniel",
+      "emotion": "scared",
+      "delivery": "tense"
+    },
+    {
+      "line": "His phone rang again. This time the caller ID showed Daniel, calling from inside the room.",
+      "style": "town",
+      "scene": "nightmare",
+      "seconds": 4,
+      "speaker": "Daniel",
+      "emotion": "shocked",
+      "delivery": "whisper"
+    },
+    {
+      "line": "A second voice came from behind him and calmly repeated every word he had just said.",
+      "style": "town",
+      "scene": "nightmare",
+      "seconds": 4,
+      "speaker": "Daniel",
+      "emotion": "terrified",
+      "delivery": "whisper"
+    },
+    {
+      "line": "He turned toward the closet. The darkness inside was shaped exactly like a person.",
+      "style": "town",
+      "scene": "nightmare",
+      "seconds": 4,
+      "speaker": "Daniel",
+      "emotion": "panic",
+      "delivery": "quiet"
+    },
+    {
+      "line": "Then his phone lit up with one final message: stop looking at the closet. I am behind you.",
+      "style": "town",
+      "scene": "nightmare",
+      "seconds": 5,
+      "speaker": "Daniel",
+      "emotion": "panic",
+      "delivery": "shout"
+    }
+  ],
+  "sound": {
+    "bed": "none",
+    "music": -18
+  },
+  "visual_test": "30-second vertical blocky 3D horror prototype"
 }
