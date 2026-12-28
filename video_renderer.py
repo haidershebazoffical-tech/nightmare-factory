@@ -12,6 +12,8 @@ from pathlib import Path
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont
 
+from nightmare_audio import build_word_srt, create_sfx_track
+
 WIDTH, HEIGHT, FPS = 540, 960, 25
 SAMPLE_RATE = 22050
 SCENE_SECONDS = 10
@@ -179,13 +181,15 @@ async def create_voice(text, voice, destination):
     await edge_tts.Communicate(text, voice, rate="+5%", volume="+0%").save(str(destination))
 
 
-def _render_clip(frame_pattern, first_frame, voice_file, soundscape, clip, scene_index):
+def _render_clip(frame_pattern, first_frame, voice_file, soundscape, effects, clip, scene_index):
     start = scene_index * SCENE_SECONDS
     audio_filter = (
         "[2:a]volume=1.0[voice];"
         "[1:a]volume=0.62[ambience];"
         "[ambience][voice]sidechaincompress=threshold=0.035:ratio=4:attack=20:release=350[ducked];"
-        "[ducked][voice]amix=inputs=2:duration=first:dropout_transition=0,"
+        "[3:a]volume=0.55[sfx];"
+        "[sfx][voice]sidechaincompress=threshold=0.025:ratio=3:attack=10:release=220[sfxduck];"
+        "[ducked][voice][sfxduck]amix=inputs=3:duration=first:dropout_transition=0,"
         "alimiter=limit=0.92[audio]"
     )
     run_command([
@@ -193,6 +197,7 @@ def _render_clip(frame_pattern, first_frame, voice_file, soundscape, clip, scene
         "-framerate", "8", "-start_number", "1", "-i", str(frame_pattern),
         "-ss", str(start), "-t", str(SCENE_SECONDS), "-i", str(soundscape),
         "-i", str(voice_file),
+        "-ss", str(start), "-t", str(SCENE_SECONDS), "-i", str(effects),
         "-filter_complex", audio_filter,
         "-map", "0:v:0", "-map", "[audio]",
         "-vf", "scale=540:960:force_original_aspect_ratio=decrease,pad=540:960:(ow-iw)/2:(oh-ih)/2,format=yuv420p",
@@ -220,9 +225,15 @@ def render(language="en", output_root="output"):
     work.mkdir(parents=True, exist_ok=True)
     subtitle_path = root / "videos" / f"{language}.srt"
     subtitle_path.parent.mkdir(parents=True, exist_ok=True)
-    subtitle_path.write_text(build_srt(scenes), encoding="utf-8")
+    subtitle_path.write_text(build_word_srt(scenes, language), encoding="utf-8")
 
     soundscape = create_soundscape(work / "horror_soundscape.wav", duration=60)
+    effects = create_sfx_track(
+        work / "purffle_effects.wav",
+        duration=60,
+        scene_starts=[10, 20, 30, 40, 50],
+        extra_events=[(58, "hit")],
+    )
     clips = []
     for index, scene in enumerate(scenes):
         frame = work / f"scene_{index + 1}.png"
@@ -233,7 +244,7 @@ def render(language="en", output_root="output"):
 
         asyncio.run(create_voice(scene["narration"], VOICE_MAP[language], voice_file))
         if first_3d_frame.exists():
-            _render_clip(frame_pattern, first_3d_frame, voice_file, soundscape, clip, index)
+            _render_clip(frame_pattern, first_3d_frame, voice_file, soundscape, effects, clip, index)
             for rendered_frame in work.glob(f"scene_{index + 1}_frame_*.png"):
                 rendered_frame.unlink()
         else:
@@ -243,13 +254,17 @@ def render(language="en", output_root="output"):
             audio_filter = (
                 "[2:a]volume=1.0[voice];[1:a]volume=0.62[ambience];"
                 "[ambience][voice]sidechaincompress=threshold=0.035:ratio=4:attack=20:release=350[ducked];"
-                "[ducked][voice]amix=inputs=2:duration=first:dropout_transition=0,"
+                "[3:a]volume=0.55[sfx];"
+                "[sfx][voice]sidechaincompress=threshold=0.025:ratio=3:attack=10:release=220[sfxduck];"
+                "[ducked][voice][sfxduck]amix=inputs=3:duration=first:dropout_transition=0,"
                 "alimiter=limit=0.92[audio]"
             )
             run_command([
                 "ffmpeg", "-y", "-loop", "1", "-i", str(frame),
                 "-ss", str(index * SCENE_SECONDS), "-t", str(SCENE_SECONDS), "-i", str(soundscape),
-                "-i", str(voice_file), "-filter_complex", audio_filter,
+                "-i", str(voice_file),
+                "-ss", str(index * SCENE_SECONDS), "-t", str(SCENE_SECONDS), "-i", str(effects),
+                "-filter_complex", audio_filter,
                 "-map", "0:v:0", "-map", "[audio]", "-vf", zoom,
                 "-t", str(SCENE_SECONDS), "-r", str(FPS),
                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
