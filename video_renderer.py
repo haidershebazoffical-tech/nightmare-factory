@@ -182,8 +182,8 @@ async def create_voice(text, voice, destination):
 def _render_clip(frame_pattern, first_frame, voice_file, soundscape, clip, scene_index):
     start = scene_index * SCENE_SECONDS
     audio_filter = (
-        "[1:a]volume=1.0[voice];"
-        "[0:a]volume=0.62[ambience];"
+        "[2:a]volume=1.0[voice];"
+        "[1:a]volume=0.62[ambience];"
         "[ambience][voice]amix=inputs=2:duration=first:dropout_transition=0,"
         "alimiter=limit=0.92[audio]"
     )
@@ -240,7 +240,7 @@ def render(language="en", output_root="output"):
                 draw_scene(scene, index, frame)
             zoom = "scale=720:1280,zoompan=z='min(zoom+0.0007,1.08)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p"
             audio_filter = (
-                "[1:a]volume=1.0[voice];[0:a]volume=0.62[ambience];"
+                "[2:a]volume=1.0[voice];[1:a]volume=0.62[ambience];"
                 "[ambience][voice]amix=inputs=2:duration=first:dropout_transition=0,"
                 "alimiter=limit=0.92[audio]"
             )
