@@ -1,4 +1,4 @@
-name: Renderer comparison
+name: HyperFrames production renderer validation
 on:
   workflow_dispatch:
   push:
@@ -10,12 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: renderer-comparison-${{ github.ref }}
+  group: hyperframes-production-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   hyperframes:
-    name: HyperFrames repeated 5s benchmark
+    name: HyperFrames cinematic scene validation
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -27,12 +27,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-      - name: Render three samples
+      - name: Check and render three samples
         timeout-minutes: 6
         run: |
           mkdir -p benchmark-output/hyperframes
+          npx --yes hyperframes check experiments/renderer_comparison/hyperframes
           for RUN in 1 2 3; do
-            echo "=== HyperFrames sample $RUN ==="
+            echo "=== HyperFrames cinematic sample $RUN ==="
             START=$(date +%s)
             npx --yes hyperframes render experiments/renderer_comparison/hyperframes --fps 30 --quality draft --no-browser-gpu --output "benchmark-output/hyperframes/run-$RUN.mp4"
             END=$(date +%s)
@@ -50,54 +51,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: hyperframes-repeated-benchmark
-          path: benchmark-output/
-          if-no-files-found: warn
-          retention-days: 7
-
-  manimgx:
-    name: ManimGX repeated 5s benchmark
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install system tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg libegl1 libgl1
-      - name: Install ManimGX
-        run: python -m pip install --upgrade pip manimgx
-      - name: Render three samples
-        timeout-minutes: 6
-        env:
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: |
-          mkdir -p benchmark-output/manimgx
-          for RUN in 1 2 3; do
-            echo "=== ManimGX sample $RUN ==="
-            START=$(date +%s)
-            manimgx render experiments/renderer_comparison/manimgx/horror_scene.py -r 720x1280 --fps 30 -o "benchmark-output/manimgx/run-$RUN.mp4"
-            END=$(date +%s)
-            echo "run=$RUN render_seconds=$((END-START))" | tee -a benchmark-output/manimgx/timings.txt
-            VIDEO="benchmark-output/manimgx/run-$RUN.mp4"
-            test -s "$VIDEO"
-            ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of json "$VIDEO" > "benchmark-output/manimgx/run-$RUN-probe.json"
-            python - "$RUN" <<'PY'
-          import json,sys
-          n=sys.argv[1]
-          p=json.load(open(f"benchmark-output/manimgx/run-{n}-probe.json"))
-          s=p["streams"][0]; d=float(p["format"]["duration"])
-          assert (s["width"],s["height"],s["r_frame_rate"]) == (720,1280,"30/1"), s
-          assert 4.9 <= d <= 5.1, d
-          PY
-          done
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: manimgx-repeated-benchmark
+          name: hyperframes-cinematic-validation
           path: benchmark-output/
           if-no-files-found: warn
           retention-days: 7
