@@ -1,0 +1,1 @@
+Pillow>=10.0.0\nedge-tts>=6.1.0\n
