@@ -99,10 +99,10 @@ def render(language="it", output_root="output"):
         draw_frame(scene["visual"], image)
         asyncio.run(synthesize(scene["narration"], VOICE_MAP[language], voice))
         audio = (
-            "[2:a]volume=1.0[voice];"
-            "[1:a]volume=0.45[ambience];"
-            "[ambience][voice]sidechaincompress=threshold=0.035:ratio=4:attack=15:release=250[ducked];"
-            "[ducked][voice]amix=inputs=2:duration=first,alimiter=limit=0.92[a]"
+            "[1:a]atrim=duration=10,volume=0.22[ambience];"
+            "[2:a]atrim=duration=10,volume=1.0[voice];"
+            "[ambience][voice]amix=inputs=2:duration=longest:dropout_transition=0,"
+            "alimiter=limit=0.92[a]"
         )
         subprocess.run([
             "ffmpeg", "-y", "-loop", "1", "-i", str(image),
