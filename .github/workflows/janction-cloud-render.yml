@@ -1,6 +1,12 @@
 name: JANCTION Blender cloud-render proof of concept
 
 on:
+  push:
+    branches:
+      - experiment/janction-blender-cloud-render
+    paths:
+      - '.github/workflows/janction-cloud-render.yml'
+      - 'scenes/**'
   workflow_dispatch:
     inputs:
       frames:
