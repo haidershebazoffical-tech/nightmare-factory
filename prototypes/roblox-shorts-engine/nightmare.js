@@ -46,19 +46,19 @@ export default {
       d.shot('wide', S.hero, { side: 18 })
       d.talk(S.hero)
     } else if (k === 1) {
-      d.show(S.hero, ...heroPos, 180, 'uneasy')
+      d.show(S.hero, ...heroPos, 180, 'worried')
       d.shot('medium', S.hero, { side: 24 })
       d.talk(S.hero)
     } else if (k === 2) {
       d.show(S.hero, ...heroPos, 180, 'scared')
-      d.shot('ots', S.hero, { at: S.shadow, side: 18 })
+      d.insert('phone')
+      d.allowEmpty() // Intentional phone insert while Daniel narrates off-screen.
       d.talk(S.hero)
-      // The visitor remains hidden for this phone-message insert.
       S.phoneGlow.intensity = 12
     } else if (k === 3) {
-      d.show(S.hero, ...heroPos, 180, 'terrified')
+      d.show(S.hero, ...heroPos, 180, 'scared')
       d.show(S.shadow, ...visitorPos, 0, 'scared')
-      d.shot('face', S.hero, { side: 16, tight: 1.15 })
+      d.closeUp(S.hero, { side: 16, tight: 1.15 })
       d.talk(S.hero)
     } else {
       // A two-character reveal with deliberately separated grounded positions.
