@@ -133,6 +133,16 @@ def create_soundscape(destination, duration=60):
             0.027 * math.sin(2 * math.pi * 43 * t)
             + 0.014 * math.sin(2 * math.pi * 57.5 * t)
         )
+        # Original horror music bed: dissonant sustained notes with a slow pulse
+        # and a gradual rise in intensity toward the end of the story.
+        crescendo = 0.55 + 0.45 * min(1.0, t / max(1.0, duration))
+        music_pulse = 0.72 + 0.28 * math.sin(2 * math.pi * 0.19 * t)
+        samples[pos] += crescendo * music_pulse * (
+            0.060 * math.sin(2 * math.pi * 55.0 * t)
+            + 0.034 * math.sin(2 * math.pi * 82.4 * t + 0.35)
+            + 0.020 * math.sin(2 * math.pi * 110.0 * t + 0.7)
+            + 0.010 * math.sin(2 * math.pi * 164.8 * t + 1.1)
+        )
         samples[pos] += rng.uniform(-1, 1) * 0.0018
 
     # Clock ticks in the opening, phone ringing, digital interference, breath/whispers,
