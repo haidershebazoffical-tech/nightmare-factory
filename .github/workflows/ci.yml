@@ -66,6 +66,14 @@ jobs:
             test -s "output/render_work/${VIDEO_LANGUAGE}/scene_${scene}_frame_0001.png"
             test -s "output/render_work/${VIDEO_LANGUAGE}/scene_${scene}_frame_${last_frame}.png"
           done
+      - name: Create short MP4 preview of the test scene
+        if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'scene-test'
+        env:
+          VIDEO_LANGUAGE: ${{ inputs.language }}
+        run: |
+          mkdir -p output/videos
+          ffmpeg -y -framerate 8 -start_number 1 -i "output/render_work/${VIDEO_LANGUAGE}/scene_1_frame_%04d.png" -frames:v 24 -vf "scale=540:960,format=yuv420p" -c:v libx264 -preset ultrafast -movflags +faststart -an output/videos/scene_test_preview.mp4
+          test -s output/videos/scene_test_preview.mp4
       - name: Render complete narrated video
         if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'full-video'
         env:
