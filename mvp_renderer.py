@@ -69,6 +69,9 @@ def draw_frame(kind, destination):
         draw.ellipse((215, 370, 245, 390), fill=(210, 205, 185))
         draw.ellipse((300, 370, 330, 390), fill=(210, 205, 185))
         draw.polygon([(195, 735), (220, 480), (325, 480), (365, 735)], fill=(1, 2, 5))
+    # Reserve a dedicated caption panel so subtitles never cover the scene artwork.
+    draw.rectangle((0, 780, WIDTH, HEIGHT), fill=(2, 3, 7))
+    draw.line((28, 780, WIDTH - 28, 780), fill=(48, 52, 62), width=2)
     image.save(destination)
 
 
@@ -124,14 +127,14 @@ def render(language="it", output_root="output"):
         subtitle_scenes.append({"start": start, "end": end, "narration": scene["narration"]})
 
     subtitle = videos / "nightmare_factory_mvp_it.srt"
-    subtitle.write_text(build_word_srt(subtitle_scenes, language, max_words=2, max_chars=18), encoding="utf-8")
+    subtitle.write_text(build_word_srt(subtitle_scenes, language, max_words=4, max_chars=28), encoding="utf-8")
     concat = work / "concat.txt"
     concat.write_text("".join(f"file '{clip.resolve()}'\n" for clip in clips), encoding="utf-8")
     final = videos / "nightmare_factory_mvp_it.mp4"
     subtitle_filter = str(subtitle.resolve()).replace("\\", "\\\\").replace(":", "\\:")
     subprocess.run([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-        "-vf", f"subtitles='{subtitle_filter}':force_style='FontName=DejaVu Sans,FontSize=13,Bold=1,Outline=1,Shadow=0,BorderStyle=3,BackColour=&H90000000,Alignment=8,MarginV=48'",
+        "-vf", f"subtitles='{subtitle_filter}':force_style='FontName=DejaVu Sans,FontSize=16,Bold=1,Outline=1,Shadow=0,BorderStyle=1,Alignment=2,MarginV=35'",
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(final)
     ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
