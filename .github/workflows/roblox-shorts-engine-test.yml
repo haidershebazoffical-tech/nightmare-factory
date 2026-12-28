@@ -59,7 +59,8 @@ jobs:
           ffmpeg -version | head -n 1
           command -v git
           command -v python
-          fc-list | head -n 3
+          # Fontconfig is optional on the hosted image; Chrome can run without this listing.
+          (fc-list | head -n 3) || echo "fontconfig listing unavailable; continuing"
 
       - name: Fetch upstream Roblox Shorts Engine
         run: |
