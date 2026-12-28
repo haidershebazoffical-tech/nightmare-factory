@@ -22,17 +22,17 @@ LANGUAGES = {
     "hi": {
         "title": "Raat Ke 3 Baje Phone Mat Uthana",
         "scenes": [
-            ("Raat ke theek teen baje the. Daniel apne apartment mein bilkul akela tha. Har kamra andhere mein dooba hua tha aur ghadi ruk chuki thi.",
+            ("रात के ठीक तीन बजे थे। डैनियल अपने अपार्टमेंट में बिल्कुल अकेला था। हर कमरा अँधेरे में डूबा था और घड़ी रुक चुकी थी।",
              "Daniel sits alone in a dark bedroom. A digital clock shows 3:00 AM."),
-            ("Achanak uska phone lakdi ki mez par zor se kaanpne laga. Ghanti ruki, phir dobara baji, jaise koi baar baar call kar raha ho.",
+            ("अचानक उसका फ़ोन लकड़ी की मेज़ पर ज़ोर से काँपने लगा। घंटी रुकी, फिर दोबारा बजी, जैसे कोई बार बार कॉल कर रहा हो।",
              "A smartphone vibrates on a wooden desk in a dark room."),
-            ("Screen par Daniel ka apna number dikh raha tha. Woh hairaan hokar phone ko dekhta raha, lekin ghanti lagataar bajti rahi.",
+            ("स्क्रीन पर डैनियल का अपना नंबर दिख रहा था। वह हैरान होकर फ़ोन को देखता रहा, लेकिन घंटी लगातार बजती रही।",
              "Close-up of a phone screen displaying an incoming call from Daniel."),
-            ("Usne phone uthaya. Pehle sirf saansein sunai diin. Phir uski apni awaaz boli: Daniel, peeche bilkul mat mudna.",
+            ("उसने फ़ोन उठाया। पहले सिर्फ़ साँसें सुनाई दीं। फिर उसकी अपनी आवाज़ बोली: डैनियल, पीछे बिल्कुल मत मुड़ना।",
              "Daniel holds the phone to his ear. A shadow appears behind him."),
-            ("Daniel bilkul jam gaya. Phone par awaaz ulti ginti karne lagi, lekin wahi numbers uske kaan ke paas bhi phusphusaye ja rahe the.",
+            ("डैनियल बिल्कुल जम गया। फ़ोन पर आवाज़ उल्टी गिनती करने लगी, लेकिन वही अंक उसके कान के पास भी फुसफुसाए जा रहे थे।",
              "A terrified young man stares into the darkness behind his shoulder."),
-            ("Phone par aakhri message aaya: Main tumhare bilkul peeche hoon. Call abhi bhi chal rahi thi. Tabhi kisi thande haath ne uska kandha chhua.",
+            ("फ़ोन पर आख़िरी संदेश आया: मैं तुम्हारे बिल्कुल पीछे हूँ। कॉल अभी भी चल रही थी। तभी किसी ठंडे हाथ ने उसका कंधा छुआ।",
              "Phone screen displays a terrifying message. A dark silhouette stands behind Daniel.")
         ]
     },
