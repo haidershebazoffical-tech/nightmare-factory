@@ -71,31 +71,35 @@ def draw_frame(kind, destination, frame=0):
         draw.polygon([(195, 735), (220, 480), (325, 480), (365, 735)], fill=(1, 2, 5))
     # Real frame-by-frame story animation (not just a camera zoom on a still).
     import math
-    phase = (frame % 50) / 49.0
-    pulse = 0.5 + 0.5 * math.sin(frame * 0.42)
+    # Render at native 25 fps; use eased curves rather than 5 fps poses.
+    t = frame / 25.0
+    phase = max(0.0, min(1.0, t / 10.0))
+    eased = phase * phase * (3.0 - 2.0 * phase)  # smoothstep
+    pulse = 0.5 + 0.5 * math.sin(2.0 * math.pi * 0.42 * t)
     if kind == "door":
-        gap = int(2 + 34 * phase)
+        gap = int(2 + 34 * eased)
         draw.polygon([(385, 155), (385 - gap, 155), (385 - gap, 730), (385, 730)], fill=(1, 2, 5))
-        silhouette_h = int(70 + 250 * phase)
+        silhouette_h = int(70 + 250 * eased)
         draw.ellipse((285 - gap, 310, 335 - gap, 360), fill=(1, 1, 3))
         draw.polygon([(300 - gap, 350), (320 - gap, 350), (350 - gap, 350 + silhouette_h), (270 - gap, 350 + silhouette_h)], fill=(1, 1, 3))
-        handle_x = 352 + (2 if frame % 4 < 2 else -2)
-        draw.ellipse((handle_x - 10, 438, handle_x + 10, 458), fill=(210, int(145 + 60 * pulse), 95))
+        handle_x = 352 + 2.0 * math.sin(2.0 * math.pi * 2.2 * t)
+        draw.ellipse((int(handle_x) - 10, 438, int(handle_x) + 10, 458), fill=(210, int(145 + 60 * pulse), 95))
     elif kind == "phone":
         glow = int(35 + 100 * pulse)
         draw.rounded_rectangle((140, 230, 400, 675), radius=25, outline=(glow, 28, 35), width=5)
-        if frame % 12 < 3:
-            draw.rectangle((153, 470, 387, 478), fill=(150, 205, 220))
+        interference = max(0.0, math.sin(2.0 * math.pi * 0.7 * t)) ** 8
+        if interference > 0.55:
+            y = 470 + int(22 * math.sin(2.0 * math.pi * 1.8 * t))
+            draw.rectangle((153, y, 387, y + 3), fill=(150, 205, 220))
         draw.ellipse((365, 270, 381, 286), fill=(255, 35, 45) if frame % 20 < 12 else (90, 12, 18))
     else:
         eye_y = 372 + int(4 * pulse)
-        if frame % 30 not in range(12, 16):
-            draw.ellipse((215, eye_y, 245, eye_y + 18), fill=(255, int(180 + 65 * pulse), 190))
-            draw.ellipse((300, eye_y, 330, eye_y + 18), fill=(255, int(180 + 65 * pulse), 190))
-        else:
-            draw.line((215, eye_y + 9, 245, eye_y + 9), fill=(160, 30, 40), width=4)
-            draw.line((300, eye_y + 9, 330, eye_y + 9), fill=(160, 30, 40), width=4)
-        rise = int(180 * phase)
+        blink_phase = (t % 3.8) / 3.8
+        blink = max(0.0, 1.0 - abs(blink_phase - 0.5) / 0.09)
+        eye_height = max(2, int(18 * (1.0 - blink)))
+        draw.ellipse((215, eye_y, 245, eye_y + eye_height), fill=(255, int(180 + 65 * pulse), 190))
+        draw.ellipse((300, eye_y, 330, eye_y + eye_height), fill=(255, int(180 + 65 * pulse), 190))
+        rise = int(180 * eased)
         draw.polygon([(190, 735), (220, 570 - rise), (260, 510 - rise), (285, 545 - rise),
                       (315, 500 - rise), (360, 735)], fill=(0, 0, 2))
     # Reserve a dedicated caption panel so subtitles never cover the scene artwork.
@@ -133,7 +137,7 @@ def render(language="it", output_root="output"):
         frames_dir.mkdir(parents=True, exist_ok=True)
         voice = work / f"mvp_voice_{index + 1}.mp3"
         clip = work / f"mvp_clip_{index + 1}.mp4"
-        for frame_number in range(50):
+        for frame_number in range(250):
             draw_frame(scene["visual"], frames_dir / f"frame_{frame_number:03d}.png", frame=frame_number)
         asyncio.run(synthesize(scene["narration"], VOICE_MAP[language], voice))
         audio = (
@@ -144,12 +148,12 @@ def render(language="it", output_root="output"):
             "alimiter=limit=0.92[a]"
         )
         subprocess.run([
-            "ffmpeg", "-y", "-framerate", "5", "-i", str(frames_dir / "frame_%03d.png"),
+            "ffmpeg", "-y", "-framerate", "25", "-i", str(frames_dir / "frame_%03d.png"),
             "-ss", str(start), "-t", "10", "-i", str(ambience),
             "-i", str(voice), "-ss", str(start), "-t", "10", "-i", str(effects),
             "-filter_complex", audio,
             "-map", "0:v:0", "-map", "[a]",
-            "-vf", "scale=540:960,fps=25,eq=brightness='0.035*sin(2*PI*t/1.7)',format=yuv420p",
+            "-vf", "scale=540:960,eq=brightness='0.018*sin(2*PI*t/3.4)',format=yuv420p",
             "-t", "10", "-r", "25", "-c:v", "libx264", "-preset", "ultrafast",
             "-crf", "25", "-c:a", "aac", "-b:a", "128k", str(clip)
         ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
