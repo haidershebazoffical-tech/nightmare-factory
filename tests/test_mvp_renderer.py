@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from mvp_renderer import DURATION, SCENES, draw_frame, render
+from nightmare_audio import build_word_srt
 
 
 class MvpRendererTests(unittest.TestCase):
@@ -19,6 +20,17 @@ class MvpRendererTests(unittest.TestCase):
                 draw_frame(scene["visual"], target)
                 self.assertTrue(target.exists())
                 self.assertGreater(target.stat().st_size, 1000)
+
+    def test_captions_reveal_one_word_at_a_time(self):
+        srt = build_word_srt(
+            [{"start": 0, "end": 5, "narration": "Marta sente bussare"}],
+            language="it", max_words=1, max_chars=18,
+        )
+        caption_lines = [
+            line for line in srt.splitlines()
+            if line.strip() and "-->" not in line and not line.strip().isdigit()
+        ]
+        self.assertEqual(caption_lines, ["Marta", "sente", "bussare"])
 
     def test_first_mvp_rejects_other_languages_explicitly(self):
         with self.assertRaises(ValueError):
