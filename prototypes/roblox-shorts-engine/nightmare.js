@@ -44,7 +44,7 @@ export default {
       d.show(S.hero, 0, 0, 5, 180, 'worried')
       d.shot('wide', S.hero)
       d.talk(S.hero)
-      S.state = { tone: 'night' }
+      S.tone = 'night'
     } else if (k === 1) {
       d.show(S.hero, 0, 0, 5, 180, 'scared')
       d.cam([0, 5.2, 13], [0, 2.2, -3], 48, null)
