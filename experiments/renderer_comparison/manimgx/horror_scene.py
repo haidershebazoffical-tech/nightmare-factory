@@ -23,7 +23,7 @@ class HorrorCorridor(m.Scene):
         phone.move_to([2.75, -5.25, 0])
         screen = m.Rectangle(width=0.84, height=1.68, color="#14202c", fill_opacity=0)
         screen.move_to(phone.get_center())
-        caption = m.Text("SOMEONE IS INSIDE.", font_size=20, color="#ffffff")
+        caption = m.Text("SOMEONE IS INSIDE.", font_size=48, color="#ffffff")
         caption.move_to([0, -6.45, 0])
         self.add(bg, corridor, door, handle, light, shadow, phone, screen, caption)
         self.play(door.animate.shift([-0.16, 0, 0]), run_time=1.6, rate_func=m.smooth)
