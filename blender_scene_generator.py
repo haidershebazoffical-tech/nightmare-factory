@@ -256,14 +256,8 @@ def build_scene(index, destination, frame_count=24):
         key.data.energy = [420, 300, 460, 190, 520][beat]
         key.data.keyframe_insert(data_path="energy")
 
-    for obj in bpy.data.objects:
-        animation = obj.animation_data
-        if animation and animation.action:
-            for fcurve in animation.action.fcurves:
-                for point in fcurve.keyframe_points:
-                    point.interpolation = "BEZIER"
-
-    # Blender uses smooth Bezier interpolation for inserted keyframes by default.
+    # Blender's default interpolation is smooth Bezier; avoid legacy Action.fcurves,
+    # which was removed from the Blender 5.0 Action API.
     destination.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.render.render(animation=True)
     print("Rendered 3D PNG sequence:", destination.parent / f"{destination.stem}_frame_####.png")
