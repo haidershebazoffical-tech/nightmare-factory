@@ -23,7 +23,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Install system tools
         run: |
           sudo apt-get update
@@ -67,14 +66,20 @@ jobs:
         run: |
           mkdir -p benchmark-output
           START=$(date +%s)
-          manimgx render experiments/renderer_comparison/manimgx/horror_scene.py
+          manimgx render experiments/renderer_comparison/manimgx/horror_scene.py -r 720x1280 --fps 30 -o benchmark-output/manimgx.mp4
           END=$(date +%s)
           echo "render_seconds=$((END-START))" | tee benchmark-output/manimgx.txt
           find . -type f -name '*.mp4' -not -path './.git/*' -print
-          VIDEO=$(find . -type f -name '*.mp4' -not -path './.git/*' | head -n 1)
-          test -n "$VIDEO"
-          cp "$VIDEO" benchmark-output/manimgx.mp4
+          VIDEO=benchmark-output/manimgx.mp4
+          test -s "$VIDEO"
           ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of json benchmark-output/manimgx.mp4 | tee benchmark-output/manimgx-probe.json
+          python - <<'PY'
+          import json
+          p=json.load(open("benchmark-output/manimgx-probe.json"))
+          s=p["streams"][0]; d=float(p["format"]["duration"])
+          assert (s["width"],s["height"],s["r_frame_rate"]) == (720,1280,"30/1"), s
+          assert 4.9 <= d <= 5.1, d
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
