@@ -55,7 +55,6 @@ def draw_frame(kind, destination):
         draw.rectangle((180, 180, 360, 700), outline=(82, 65, 57), width=5)
         draw.ellipse((340, 435, 365, 460), fill=(190, 155, 105))
         draw.text((40, 70), "03:00", font=font(54, True), fill=(205, 211, 221))
-        draw.text((40, 845), "TRE COLPI ALLA PORTA", font=font(22, True), fill=(220, 220, 225))
     elif kind == "phone":
         draw.rounded_rectangle((125, 210, 415, 700), radius=38, fill=(2, 4, 8), outline=(130, 145, 165), width=7)
         draw.rounded_rectangle((150, 250, 390, 650), radius=18, fill=(16, 29, 42))
@@ -63,7 +62,6 @@ def draw_frame(kind, destination):
         draw.text((178, 385), "NON", font=font(46, True), fill=(230, 65, 65))
         draw.text((178, 445), "APRIRE.", font=font(46, True), fill=(230, 65, 65))
         draw.text((178, 525), "SONO GIA' DENTRO.", font=font(17, True), fill=(225, 225, 230))
-        draw.text((40, 845), "IL MESSAGGIO", font=font(22, True), fill=(220, 220, 225))
     else:
         draw.rectangle((120, 155, 420, 745), fill=(3, 4, 8), outline=(85, 75, 70), width=9)
         draw.rectangle((145, 180, 395, 720), fill=(7, 8, 13))
@@ -71,7 +69,6 @@ def draw_frame(kind, destination):
         draw.ellipse((215, 370, 245, 390), fill=(210, 205, 185))
         draw.ellipse((300, 370, 330, 390), fill=(210, 205, 185))
         draw.polygon([(195, 735), (220, 480), (325, 480), (365, 735)], fill=(1, 2, 5))
-        draw.text((40, 845), "QUALCUNO E' GIA' DENTRO", font=font(20, True), fill=(230, 70, 70))
     image.save(destination)
 
 
@@ -127,14 +124,14 @@ def render(language="it", output_root="output"):
         subtitle_scenes.append({"start": start, "end": end, "narration": scene["narration"]})
 
     subtitle = videos / "nightmare_factory_mvp_it.srt"
-    subtitle.write_text(build_word_srt(subtitle_scenes, language), encoding="utf-8")
+    subtitle.write_text(build_word_srt(subtitle_scenes, language, max_words=3, max_chars=24), encoding="utf-8")
     concat = work / "concat.txt"
     concat.write_text("".join(f"file '{clip.resolve()}'\n" for clip in clips), encoding="utf-8")
     final = videos / "nightmare_factory_mvp_it.mp4"
     subtitle_filter = str(subtitle.resolve()).replace("\\", "\\\\").replace(":", "\\:")
     subprocess.run([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-        "-vf", f"subtitles='{subtitle_filter}':force_style='FontName=DejaVu Sans,FontSize=22,Outline=2,Alignment=2,MarginV=65'",
+        "-vf", f"subtitles='{subtitle_filter}':force_style='FontName=DejaVu Sans,FontSize=16,Bold=1,Outline=1,Shadow=0,BorderStyle=3,BackColour=&H80000000,Alignment=2,MarginV=105'",
         "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
         "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", str(final)
     ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
