@@ -1,118 +1,75 @@
-// Prompt-driven 12-second horror prototype for Nightmare Factory.
-// The scene directions below are the runtime translation of roblox_prompt_engine.py:
-// each beat has a distinct subject, action, composition, camera move and lighting cue.
-import { setThree, T, Classic, world, grade, renderShot, loadFonts, box, direct, captions } from '../lib/blocky/index.js'
-
-const SHOTS = [
-  {
-    framing: 'wide establishing shot',
-    camera: [[0, 5.4, 14], [0, 2.2, 0], 52],
-    hero: [0, 0, 2.2, 180],
-    shadow: [0, 0, -8, 0],
-    action: 'Noah stands beneath the street lamp, looks down the empty road, then shifts his gaze toward the sound.',
-    emotion: 'worried',
-    light: '#8ca9d8',
-  },
-  {
-    framing: 'medium phone insert',
-    camera: [[3.5, 3.2, 10], [0.2, 2.0, 1], 42],
-    hero: [-1.0, 0, 2.0, 145],
-    shadow: [0, 0, -8, 0],
-    action: 'Noah raises a glowing phone; his head tilts down and his free hand hesitates.',
-    emotion: 'uneasy',
-    light: '#9dc8ff',
-  },
-  {
-    framing: 'over shoulder reveal',
-    camera: [[-3.8, 3.8, 9.5], [0, 2.1, -1.5], 44],
-    hero: [-0.5, 0, 2.0, 165],
-    shadow: [2.4, 0, -4.8, 0],
-    action: 'The phone displays a warning; Noah slowly raises his eyes without turning around.',
-    emotion: 'scared',
-    light: '#6f8dbd',
-  },
-  {
-    framing: 'tight reaction close-up',
-    camera: [[1.8, 3.0, 7.5], [0, 2.2, 2], 34],
-    hero: [0, 0, 2.0, 190],
-    shadow: [1.3, 0, -1.2, 0],
-    action: 'Noah freezes; the tall visitor glides one measured step closer behind him.',
-    emotion: 'terrified',
-    light: '#c4d8ff',
-  },
-  {
-    framing: 'low angle final two-character reveal',
-    camera: [[-0.8, 2.6, 8.2], [0, 2.0, 2.8], 36],
-    hero: [0, 0, 2.0, 180],
-    shadow: [0.45, 0, 0.3, 0],
-    action: 'The visitor reaches toward Noah while Noah remains rigid; hold the reveal for the final beat.',
-    emotion: 'shock',
-    light: '#e0e9ff',
-  },
-]
+// Prompt-driven 16-second bedroom horror prototype.
+// Every pose is derived from the current beat; no transform accumulates across frames.
+import { setThree, T, Classic, indoor, grade, renderShot, loadFonts, direct, captions } from '../lib/blocky/index.js'
 
 export default {
   async create({ THREE, scene }) {
     setThree(THREE)
     await loadFonts()
-    const w = world({ kind: 'suburb', theme: 'night', seed: 91 })
-    scene.add(w.root)
-    scene.fog = w.fog
 
-    // A cold street lamp gives the same recognizable lighting anchor in every shot.
-    const lamp = new T.Group()
-    box(lamp, 0.22, 8, 0.22, '#171b27', 0, 4, 0)
-    box(lamp, 2.2, 0.18, 0.18, '#242b3a', 0.95, 7.7, 0)
-    const glow = new T.PointLight('#8ca9d8', 42, 24)
-    glow.position.set(1.7, 7.3, 0)
-    lamp.add(glow)
-    scene.add(lamp)
+    // The storyboard is a bedroom story, so build a real furnished bedroom.
+    const room = indoor({ kind: 'bedroom', at: [200, 0, 0], seed: 91, night: true })
+    scene.add(room.root)
+    scene.fog = room.fog
 
     const hero = Classic({
-      name: 'Noah', skin: '#d8ad8d',
-      top: { kind: 'hoodie', color: '#25354b' },
-      pants: { kind: 'plain', color: '#20232c' },
-      hair: { style: 'swept', color: '#211b19' }, seed: 17
+      name: 'Daniel', skin: '#b98b68',
+      top: { kind: 'hoodie', color: '#303744' },
+      pants: { kind: 'plain', color: '#171a20' },
+      hair: { style: 'messy', color: '#211b19' }, seed: 17
     })
     const shadow = Classic({
-      name: 'The Visitor', skin: '#101018',
+      name: 'The Caller', skin: '#11121a',
       top: { kind: 'hoodie', color: '#090b12' },
       pants: { kind: 'plain', color: '#05060a' },
-      hair: { style: 'none' }, scale: 1.12, seed: 29
+      hair: { style: 'none' }, scale: 1.1, seed: 29
     })
     scene.add(hero.root, shadow.root)
-    return { hero, shadow, mood: w.mood, lamp, glow }
+
+    const phoneGlow = new T.PointLight('#83bfff', 9, 7)
+    phoneGlow.position.set(200.8, 2.2, 2.6)
+    scene.add(phoneGlow)
+
+    return { hero, shadow, mood: room.mood, room, phoneGlow }
   },
 
   update(env) {
     const { state: S, index: k, raw } = env
     const d = direct(env, [S.hero, S.shadow])
-    const shot = SHOTS[Math.min(k, SHOTS.length - 1)]
-    const [hx, hy, hz, hyaw] = shot.hero
-    const [sx, sy, sz, syaw] = shot.shadow
 
-    d.show(S.hero, hx, hy, hz, hyaw, shot.emotion)
-    if (k === 0 || k === 1) {
-      S.shadow.root.visible = false
+    // The room's origin is x=200. Character positions stay on y=0.
+    const heroPos = [200, 0, 2.5]
+    const visitorPos = [200, 0, -2.7] // 5.2 studs from Daniel: no body intersection.
+
+    if (k === 0) {
+      d.show(S.hero, ...heroPos, 180, 'worried')
+      d.shot('wide', S.hero, { side: 18 })
+      d.talk(S.hero)
+    } else if (k === 1) {
+      d.show(S.hero, ...heroPos, 180, 'uneasy')
+      d.shot('medium', S.hero, { side: 24 })
+      d.talk(S.hero)
+    } else if (k === 2) {
+      d.show(S.hero, ...heroPos, 180, 'scared')
+      d.shot('ots', S.hero, { at: S.shadow, side: 18 })
+      d.talk(S.hero)
+      // The visitor remains hidden for this phone-message insert.
+      S.phoneGlow.intensity = 12
+    } else if (k === 3) {
+      d.show(S.hero, ...heroPos, 180, 'terrified')
+      d.show(S.shadow, ...visitorPos, 0, 'scared')
+      d.shot('face', S.hero, { side: 16, tight: 1.15 })
+      d.talk(S.hero)
     } else {
-      d.show(S.shadow, sx, sy, sz, syaw, k === 4 ? 'angry' : 'scared')
+      // A two-character reveal with deliberately separated grounded positions.
+      d.show(S.hero, 197.6, 0, 2.5, 180, 'shock')
+      d.show(S.shadow, 202.4, 0, 2.5, 0, 'angry')
+      d.shot('two', S.hero, { with: S.shadow, side: 8 })
+      d.talk(S.hero)
     }
 
-    // Camera framing deliberately changes with the narrative beat.
-    const [position, target, fov] = shot.camera
-    d.cam(position, target, fov, null)
-
-    // The avatar remains active in every beat; mouth motion follows the narration.
-    d.talk(S.hero)
-    if (k === 3) {
-      S.shadow.root.position.z += Math.min(0.7, raw * 0.25)
-    }
-    if (k === 4) {
-      S.shadow.root.position.x += Math.sin(raw * Math.PI) * 0.08
-    }
-
-    S.glow.color.set(shot.light)
-    S.mood('night', [0, 0, 0])
+    S.phoneGlow.intensity = k === 2 ? 12 : 5
+    S.mood('night', [200, 0, 0])
     d.done()
   },
 
