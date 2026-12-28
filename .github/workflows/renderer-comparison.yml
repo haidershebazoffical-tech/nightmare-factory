@@ -1,0 +1,84 @@
+name: Renderer comparison
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "experiments/renderer_comparison/**"
+      - ".github/workflows/renderer-comparison.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renderer-comparison-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hyperframes:
+    name: HyperFrames 5s scene
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Render and benchmark
+        timeout-minutes: 3
+        run: |
+          mkdir -p benchmark-output
+          START=$(date +%s)
+          npx --yes hyperframes render experiments/renderer_comparison/hyperframes/index.html --fps 30 --quality draft --no-browser-gpu --output benchmark-output/hyperframes.mp4
+          END=$(date +%s)
+          echo "render_seconds=$((END-START))" | tee benchmark-output/hyperframes.txt
+          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of json benchmark-output/hyperframes.mp4 | tee benchmark-output/hyperframes-probe.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hyperframes-benchmark
+          path: benchmark-output/
+          if-no-files-found: warn
+          retention-days: 7
+
+  manimgx:
+    name: ManimGX 5s scene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install system tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libegl1 libgl1
+      - name: Install ManimGX
+        run: python -m pip install --upgrade pip manimgx
+      - name: Render and benchmark
+        timeout-minutes: 3
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p benchmark-output
+          START=$(date +%s)
+          manimgx render experiments/renderer_comparison/manimgx/horror_scene.py
+          END=$(date +%s)
+          echo "render_seconds=$((END-START))" | tee benchmark-output/manimgx.txt
+          find . -type f -name '*.mp4' -not -path './.git/*' -print
+          VIDEO=$(find . -type f -name '*.mp4' -not -path './.git/*' | head -n 1)
+          test -n "$VIDEO"
+          cp "$VIDEO" benchmark-output/manimgx.mp4
+          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of json benchmark-output/manimgx.mp4 | tee benchmark-output/manimgx-probe.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: manimgx-benchmark
+          path: benchmark-output/
+          if-no-files-found: warn
+          retention-days: 7
