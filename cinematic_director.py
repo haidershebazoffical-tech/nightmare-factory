@@ -38,7 +38,7 @@ EMOTIONS = ["uneasy", "curious", "worried", "afraid", "shocked", "panicked"]
 
 
 def _words(text: str) -> list[str]:
-    return re.findall(r"\\S+", text.strip())
+    return re.findall(r"\S+", text.strip())
 
 
 def _scene_timing(scene: dict, index: int, cursor: float, voice_timings: dict | None,
