@@ -32,12 +32,12 @@ def cube(name, location, scale, mat, bevel=0.0):
     if bevel:
         mod = obj.modifiers.new("Soft edges", "BEVEL")
         mod.width = bevel
-        mod.segments = 3
+        mod.segments = 2
     return obj
 
 
 def sphere(name, location, scale, mat):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=16, location=location)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, location=location)
     obj = bpy.context.object
     obj.name = name
     obj.scale = scale
@@ -49,7 +49,7 @@ def sphere(name, location, scale, mat):
 def cylinder_between(name, a, b, radius, mat):
     direction = Vector(b) - Vector(a)
     midpoint = (Vector(a) + Vector(b)) / 2
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=radius, depth=direction.length, location=midpoint)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=radius, depth=direction.length, location=midpoint)
     obj = bpy.context.object
     obj.name = name
     obj.rotation_mode = "QUATERNION"
@@ -172,13 +172,13 @@ def build_scene(index, destination):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
     if hasattr(scene, "eevee"):
-        scene.eevee.taa_render_samples = 16
+        scene.eevee.taa_render_samples = 8
     scene.render.resolution_x = WIDTH
     scene.render.resolution_y = HEIGHT
-    scene.render.resolution_percentage = 100
-    scene.render.fps = 12
+    scene.render.resolution_percentage = 80
+    scene.render.fps = 8
     scene.frame_start = 1
-    scene.frame_end = 120
+    scene.frame_end = 80
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = False
