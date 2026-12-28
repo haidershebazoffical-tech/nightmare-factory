@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 on:
   push:
-    branches: [main]
+    branches: [main, integration/purffle-shorts]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -210,5 +210,34 @@ jobs:
           path: |
             output/videos/*.mp4
             output/videos/*.srt
+          if-no-files-found: error
+          retention-days: 7
+
+  render-integration-mvp-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/integration/purffle-shorts'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out integration branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Render Italian MVP with dedicated caption panel
+        run: python mvp_renderer.py --language it
+      - name: Upload new preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightmare-factory-it-mvp-caption-panel
+          path: output/videos/nightmare_factory_mvp_it.mp4
           if-no-files-found: error
           retention-days: 7
