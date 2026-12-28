@@ -133,7 +133,6 @@ def make_character():
         obj.parent_bone = bone_name
         obj.matrix_world = world
 
-    # Character mesh pieces are bone-parented to a real armature, allowing pose animation.
     pieces = [
         sphere("Actor_Torso", (-0.7, -1.2, 1.1), (0.32, 0.22, 0.48), coat),
         sphere("Actor_Head", (-0.7, -1.2, 1.66), (0.22, 0.21, 0.27), skin),
@@ -151,12 +150,10 @@ def make_character():
     for obj, bn in zip(pieces, parent_map):
         bone_parent(obj, bn)
 
-    # Face details sit on the head and glow faintly.
     for x in (-0.78, -0.62):
         e = sphere("Actor_Eye", (x, -1.385, 1.69), (0.025, 0.018, 0.035), eyes)
         bone_parent(e, "head")
 
-    # Pose action: a hesitant approach, then a slow reach toward the door.
     pose = rig.pose.bones
     for f, z in [(1, 0), (42, 0), (72, 0.08), (110, 0.08), (144, 0.08)]:
         pose["root"].location.z = z
@@ -172,7 +169,7 @@ def make_character():
         pose["head"].keyframe_insert("rotation_euler", frame=f)
     for f, x in [(1, -0.7), (42, -0.7), (72, -0.48), (144, -0.48)]:
         rig.location.x = x
-        rig.keyframe_insert("location", frame=f)
+        rig.keyframe_insert(data_path="location", frame=f)
     smooth_all(rig)
     return rig
 
@@ -191,8 +188,6 @@ def make_scene():
     cube("Back_Wall", (2.1, 1.7, 1.6), (0.18, 5, 3.2), wall)
     cube("Ceiling", (0, 0, 3.3), (4.2, 8, 0.12), wall)
 
-    # Door is hinged on its right edge; the gap opens toward the camera.
-    hinge = bpy.data.empty if False else None
     bpy.ops.object.empty_add(type="PLAIN_AXES", location=(2.0, 0.15, 0))
     door_pivot = bpy.context.object
     door_pivot.name = "Door_Hinge"
@@ -209,7 +204,6 @@ def make_scene():
         door_pivot.keyframe_insert("rotation_euler", frame=f)
     smooth_all(door_pivot)
 
-    # A thin, tall silhouette waits behind the door; only visible as it opens.
     entity_body = sphere("Entity_Body", (1.68, 0.55, 1.15), (0.24, 0.18, 0.78), darkness)
     entity_head = sphere("Entity_Head", (1.68, 0.55, 2.0), (0.22, 0.2, 0.24), darkness)
     for x in (1.60, 1.76):
@@ -224,7 +218,6 @@ def make_scene():
 
     make_character()
 
-    # Camera moves forward throughout the shot, then subtly tilts toward the opening.
     bpy.ops.object.camera_add(location=(0.1, -7.2, 2.05))
     cam = bpy.context.object
     cam.name = "Horror_Camera"
@@ -238,7 +231,6 @@ def make_scene():
         cam.keyframe_insert("rotation_euler", frame=f)
     smooth_all(cam)
 
-    # Cold overhead practicals and a warm red spill from behind the door.
     def area(name, loc, color, power, size):
         data = bpy.data.lights.new(name, "AREA")
         data.energy, data.color, data.shape, data.size = power, color, "DISK", size
@@ -272,37 +264,30 @@ def make_scene():
     if hasattr(scene, "eevee"):
         scene.eevee.taa_render_samples = 32
     scene.render.resolution_x, scene.render.resolution_y = W, H
-    scene.render.resolution_percentage = 100
+    scene.render.resolution_percentage = 75
     scene.render.image_settings.file_format = "PNG"
-    scene.render.image_settings.color_mode = "RGBA"
-    scene.view_settings.view_transform = "AgX" if "AgX" in bpy.context.scene.view_settings.bl_rna.properties["view_transform"].enum_items.keys() else "Standard"
-    scene.render.image_settings.color_depth = "8"
+    scene.render.image_settings.color_mode = "RGB"
     scene.render.filepath = str((HERE / "frames" / "frame_").resolve())
     scene.render.film_transparent = False
     scene.camera.data.dof.use_dof = True
     scene.camera.data.dof.focus_distance = 6.0
     scene.camera.data.dof.aperture_fstop = 2.8
-    scene.render.resolution_percentage = 75
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.filepath = str((HERE / "frames" / "frame_").resolve())
-    scene.render.use_file_extension = True
-    scene.render.image_settings.color_mode = "RGB"
-    scene.render.filepath = str((HERE / "frames" / "frame_").resolve())
     scene.frame_set(1)
 
 
 def main():
+    # Blender consumes its own command-line flags. Only parse arguments after "--".
+    blender_args = sys.argv
+    user_args = blender_args[blender_args.index("--") + 1:] if "--" in blender_args else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--output", default="output/videos/anim_studio_horror_proof.mp4")
-    args = ap.parse_args()
+    args = ap.parse_args(user_args)
     make_scene()
     out = Path(args.output).resolve()
     frames = HERE / "frames"
     frames.mkdir(parents=True, exist_ok=True)
     bpy.context.scene.render.filepath = str(frames / "frame_")
     bpy.ops.render.render(animation=True)
-    # Blender outputs PNGs; FFmpeg is deliberately kept outside Blender's Python.
-    out.parent.mkdir(parents=True, exist_ok=True)
     import subprocess
     subprocess.run([
         "ffmpeg", "-y", "-framerate", str(FPS), "-i", str(frames / "frame_%04d.png"),
