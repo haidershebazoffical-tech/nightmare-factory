@@ -116,16 +116,17 @@ jobs:
           node voice.mjs make --pause 0.08
           node render.mjs check
 
-      - name: Render 12-second horror video
+      - name: Render 16-second horror video
         working-directory: work/roblox-shorts
         env:
           FK_GL: software
         run: |
-          node render.mjs video --until 12 --out out/nightmare-12s.mp4 --res 540 --lite
-          test -s out/nightmare-12s.mp4
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/nightmare-12s.mp4 | tee duration.txt
-          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 out/nightmare-12s.mp4 | tee video-info.txt
-          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1 out/nightmare-12s.mp4 | tee audio-info.txt
+          node render.mjs video --until 17 --out out/nightmare-16s.mp4 --res 540 --lite
+          test -s out/nightmare-16s.mp4
+          DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/nightmare-16s.mp4 | tee duration.txt)
+          python -c "import sys; d=float(sys.argv[1]); assert 15.5 <= d <= 17.0, f'Unexpected narration duration: {d}'" "$DURATION"
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 out/nightmare-16s.mp4 | tee video-info.txt
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1 out/nightmare-16s.mp4 | tee audio-info.txt
           node render.mjs stills 1,3,6,9,11
 
       - name: Upload video and diagnostics
@@ -134,7 +135,7 @@ jobs:
         with:
           name: nightmare-factory-roblox-shorts-horror-test
           path: |
-            work/roblox-shorts/out/nightmare-12s.mp4
+            work/roblox-shorts/out/nightmare-16s.mp4
             work/roblox-shorts/stills/
             work/roblox-shorts/voice/
             work/roblox-shorts/duration.txt
