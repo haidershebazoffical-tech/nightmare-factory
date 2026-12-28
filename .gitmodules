@@ -1,0 +1,15 @@
+[submodule "vendor/external/3d-stickman-animation"]
+	path = vendor/external/3d-stickman-animation
+	url = https://github.com/Clara-Vale-Studio/3d-stickman-animation.git
+[submodule "vendor/external/blender-procedural-animation-skill"]
+	path = vendor/external/blender-procedural-animation-skill
+	url = https://github.com/remi-kailli/blender-procedural-animation-skill.git
+[submodule "vendor/external/anim-studio"]
+	path = vendor/external/anim-studio
+	url = https://github.com/DvaitAI-tech/anim-studio.git
+[submodule "vendor/external/OpenKatana"]
+	path = vendor/external/OpenKatana
+	url = https://github.com/rk0neki/OpenKatana.git
+[submodule "vendor/external/UniMate-B3D"]
+	path = vendor/external/UniMate-B3D
+	url = https://github.com/nopeburger/UniMate-B3D.git
