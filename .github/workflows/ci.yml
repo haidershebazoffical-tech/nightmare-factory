@@ -20,7 +20,7 @@ on:
         description: "Run a fast one-scene test or render the complete video"
         required: true
         type: choice
-        options: [scene-test, mvp-video, full-video]
+        options: [scene-test, longform-scene-test, mvp-video, full-video]
         default: scene-test
 jobs:
   test-and-render:
@@ -42,7 +42,7 @@ jobs:
           ffmpeg -version
           fc-match "DejaVu Sans"
       - name: Install Blender for the separate 3D scene test
-        if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'scene-test'
+        if: github.event_name == 'workflow_dispatch' && (inputs.render_mode == 'scene-test' || inputs.render_mode == 'longform-scene-test')
         run: |
           sudo apt-get install -y blender libegl1 libgl1
       - name: Install Python dependencies
@@ -70,6 +70,18 @@ jobs:
           SCENE_COUNT: ${{ inputs.render_mode == 'full-video' && '6' || '1' }}
           FRAME_COUNT: ${{ inputs.render_mode == 'full-video' && '80' || '24' }}
         run: blender -b --python blender_scene_generator.py -- --language "$VIDEO_LANGUAGE" --scene-count "$SCENE_COUNT" --frame-count "$FRAME_COUNT"
+      - name: Render dedicated long-form cellar shot with Blender
+        if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'longform-scene-test'
+        env:
+          VIDEO_LANGUAGE: ${{ inputs.language }}
+        run: |
+          blender -b --python blender_longform_scene.py -- --language "$VIDEO_LANGUAGE" --scene-number 12 --frame-count 96 --output output/render_work/longform/cellar
+      - name: Assemble long-form 8-second scene preview
+        if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'longform-scene-test'
+        run: |
+          mkdir -p output/videos
+          ffmpeg -y -framerate 12 -start_number 1 -i output/render_work/longform/cellar_frame_%04d.png -frames:v 96 -vf "scale=540:960,format=yuv420p" -c:v libx264 -preset ultrafast -movflags +faststart -an output/videos/longform_celler_test.mp4
+          test -s output/videos/longform_celler_test.mp4
       - name: Verify rendered 3D scene(s)
         if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'scene-test'
         env:
