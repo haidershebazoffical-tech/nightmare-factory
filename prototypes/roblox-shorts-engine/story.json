@@ -31,46 +31,46 @@
   ],
   "beats": [
     {
-      "line": "At three in the morning, I woke up because my phone was ringing.",
+      "line": "At three in the morning, my phone woke me.",
       "style": "town",
       "scene": "nightmare",
-      "seconds": 3.2,
+      "seconds": 3,
       "speaker": "Daniel",
       "emotion": "worried",
       "delivery": "quiet"
     },
     {
-      "line": "It was lying on the nightstand, glowing beside my bed.",
+      "line": "It was glowing on the nightstand beside me.",
       "style": "town",
       "scene": "nightmare",
-      "seconds": 3,
+      "seconds": 2.8,
       "speaker": "Daniel",
       "emotion": "uneasy",
       "delivery": "whisper"
     },
     {
-      "line": "The caller ID showed my own name. I had not called anyone.",
+      "line": "The caller ID showed my own name.",
       "style": "town",
       "scene": "nightmare",
-      "seconds": 3.2,
+      "seconds": 2.7,
       "speaker": "Daniel",
       "emotion": "afraid",
       "delivery": "tense"
     },
     {
-      "line": "Then I heard someone breathing behind me, although I was alone.",
+      "line": "Then I heard breathing behind me. I was alone.",
       "style": "town",
       "scene": "nightmare",
-      "seconds": 3.1,
+      "seconds": 3.2,
       "speaker": "Daniel",
       "emotion": "terrified",
       "delivery": "whisper"
     },
     {
-      "line": "The phone rang again. This time, the caller was standing in my bedroom.",
+      "line": "My phone rang again. The caller stood in my bedroom.",
       "style": "town",
       "scene": "nightmare",
-      "seconds": 3.5,
+      "seconds": 4.3,
       "speaker": "Daniel",
       "emotion": "panic",
       "delivery": "shout"
