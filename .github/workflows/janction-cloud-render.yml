@@ -26,10 +26,10 @@ jobs:
     env:
       JANCTION_RENDER_API_KEY: ${{ secrets.JANCTION_RENDER_API_KEY }}
     steps:
-      - name: Validate Blender scene syntax
-        run: python -m py_compile scenes/nightmare_hallway.py
       - name: Checkout experiment branch
         uses: actions/checkout@v4
+      - name: Validate Blender scene syntax
+        run: python -m py_compile scenes/nightmare_hallway.py
 
       - name: Explain missing API key
         if: env.JANCTION_RENDER_API_KEY == ''
@@ -57,7 +57,7 @@ jobs:
           timeout-seconds: "900"
 
       - name: Upload MP4 and render metadata
-        if: ${{ secrets.JANCTION_RENDER_API_KEY != '' && success() }}
+        if: env.JANCTION_RENDER_API_KEY != '' && success()
         uses: actions/upload-artifact@v4
         with:
           name: janction-nightmare-hallway-mp4
