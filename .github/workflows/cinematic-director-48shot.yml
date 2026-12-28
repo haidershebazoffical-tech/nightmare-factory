@@ -1,0 +1,52 @@
+name: Cinematic Director 48-Shot Evaluation
+
+on:
+  push:
+    branches:
+      - experiment/cinematic-director-48shot
+    paths:
+      - "cinematic_director.py"
+      - "story_engine.py"
+      - "tests/test_cinematic_director.py"
+      - ".github/workflows/cinematic-director-48shot.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated experiment
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install minimal test dependency
+        run: python -m pip install --disable-pip-version-check pillow
+      - name: Run cinematic director tests
+        run: python -m unittest tests.test_cinematic_director -v
+      - name: Generate multilingual story inputs
+        run: python story_engine.py
+      - name: Build 48-shot English sample
+        run: |
+          python cinematic_director.py --story output/stories/story_en.json --output output/cinematic/48-shot-en.json --cuts-per-scene 8
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = Path("output/cinematic/48-shot-en.json")
+          data = json.loads(p.read_text(encoding="utf-8"))
+          assert data["shot_count"] == 48, data["shot_count"]
+          assert len(data["shots"]) == 48
+          assert data["duration_seconds"] > 0
+          print(f"PASS: {data['shot_count']} shots, {data['duration_seconds']} seconds, {data['timing_mode']}")
+          PY
+      - name: Upload director manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightmare-factory-48-shot-director-manifest
+          path: output/cinematic/48-shot-en.json
+          if-no-files-found: error
+          retention-days: 7
