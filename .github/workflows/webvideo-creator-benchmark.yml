@@ -1,0 +1,49 @@
+name: WebVideoCreator 60s Benchmark
+
+on:
+  push:
+    branches:
+      - experiment/webvideocreator-benchmark
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webvideo-creator-benchmark
+  cancel-in-progress: true
+
+jobs:
+  render-60s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: experiments/webvideo_creator/package.json
+      - name: Install dependencies
+        working-directory: experiments/webvideo_creator
+        run: npm install --no-audit --no-fund
+      - name: Verify FFmpeg
+        run: |
+          ffmpeg -version
+          ffprobe -version
+      - name: Render a 60-second vertical horror video and measure render time
+        working-directory: experiments/webvideo_creator
+        run: |
+          mkdir -p ../../output/videos
+          node render_benchmark.mjs --duration 60000 --width 720 --height 1280 --fps 30 --output ../../output/videos/webvideo_creator_benchmark.mp4
+          test -s ../../output/videos/webvideo_creator_benchmark.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json ../../output/videos/webvideo_creator_benchmark.mp4
+      - name: Upload benchmark MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: webvideo-creator-60s-benchmark
+          path: output/videos/webvideo_creator_benchmark.mp4
+          if-no-files-found: error
+          retention-days: 7
