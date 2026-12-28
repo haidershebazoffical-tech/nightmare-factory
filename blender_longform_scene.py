@@ -6,6 +6,7 @@ Builds a cellar doorway, animated door, approaching silhouette and camera move.
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -154,6 +155,9 @@ def build(language, scene_number, frame_count, output):
         part.matrix_parent_inverse = figure_root.matrix_world.inverted()
     eye_l = sphere("Left glint", (-0.01, 3.145, 2.58), (0.035, 0.018, 0.025), eye)
     eye_r = sphere("Right glint", (0.25, 3.145, 2.58), (0.035, 0.018, 0.025), eye)
+    for glint in (eye_l, eye_r):
+        glint.parent = figure_root
+        glint.matrix_parent_inverse = figure_root.matrix_world.inverted()
 
     # Foreground puddles catch the light; dust motes add depth without heavy simulation.
     for i, (x, y, sx) in enumerate(((-1.9, -1.5, 0.7), (1.4, 0.2, 0.55), (-0.4, 1.2, 0.8))):
@@ -249,7 +253,8 @@ def main():
     parser.add_argument("--scene-number", type=int, default=12)
     parser.add_argument("--frame-count", type=int, default=96)
     parser.add_argument("--output", default="output/render_work/longform/cellar")
-    args = parser.parse_args()
+    blender_args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    args = parser.parse_args(blender_args)
     if not 1 <= args.scene_number <= 24 or not 24 <= args.frame_count <= 240:
         raise ValueError("scene-number must be 1..24 and frame-count 24..240")
     build(args.language, args.scene_number, args.frame_count, Path(args.output))
