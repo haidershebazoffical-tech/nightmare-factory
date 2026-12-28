@@ -106,7 +106,7 @@ def render(language="it", output_root="output"):
         draw_frame(scene["visual"], image)
         asyncio.run(synthesize(scene["narration"], VOICE_MAP[language], voice))
         audio = (
-            "[1:a]atrim=duration=10,volume=0.22[ambience];"
+            "[1:a]atrim=duration=10,volume=0.68[ambience];"
             "[2:a]atrim=duration=10,volume=1.0[voice];"
             "[3:a]volume=0.30[sfx];"
             "[ambience][voice][sfx]amix=inputs=3:duration=longest:dropout_transition=0,"
@@ -118,7 +118,20 @@ def render(language="it", output_root="output"):
             "-i", str(voice), "-ss", str(start), "-t", "10", "-i", str(effects),
             "-filter_complex", audio,
             "-map", "0:v:0", "-map", "[a]",
-            "-vf", "scale=720:1280,zoompan=z='min(zoom+0.0012,1.10)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p",
+            "-vf", (
+                "scale=720:1280,"
+                + (
+                    "zoompan=z='1+0.0007*on+0.003*sin(on/18)':d=250:"
+                    "x='iw/2-(iw/zoom/2)+3*sin(on/22)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,"
+                    if index == 0 else
+                    "zoompan=z='1+0.00045*on+0.010*sin(on/10)':d=250:"
+                    "x='iw/2-(iw/zoom/2)+7*sin(on/16)':y='ih/2-(ih/zoom/2)+3*sin(on/21)':s=540x960:fps=25,"
+                    if index == 1 else
+                    "zoompan=z='1+0.0010*on+0.006*sin(on/8)':d=250:"
+                    "x='iw/2-(iw/zoom/2)+5*sin(on/13)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,"
+                )
+                + "eq=brightness='0.018*sin(2*PI*t/2.6)',format=yuv420p"
+            ),
             "-t", "10", "-r", "25", "-c:v", "libx264", "-preset", "ultrafast",
             "-crf", "25", "-c:a", "aac", "-b:a", "128k", str(clip)
         ], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
