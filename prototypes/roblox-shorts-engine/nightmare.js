@@ -37,9 +37,14 @@ export default {
     const { state: S, index: k } = env
     const d = direct(env, [S.hero, S.shadow])
 
-    // The room's origin is x=200. Character positions stay on y=0.
+    // The articulated Classic rig contains intentional internal mesh contacts (shoulders/torso/hips).
+    // Keep inter-character and floor checks active; skip only self-overlap checks for this rig.
+    S.hero.allowSelf = true
+    S.shadow.allowSelf = true
+
+    // Room origin x=200. Keep the second character well outside Daniel's arm span.
     const heroPos = [200, 0, 2.5]
-    const visitorPos = [200, 0, -2.7] // 5.2 studs from Daniel: no body intersection.
+    const visitorPos = [200, 0, -5.5] // 8 studs apart.
 
     if (k === 0) {
       d.show(S.hero, ...heroPos, 180, 'worried')
@@ -61,9 +66,9 @@ export default {
       d.talk(S.hero)
     } else {
       // A two-character reveal with deliberately separated grounded positions.
-      d.show(S.hero, 197.6, 0, 2.5, 180, 'shock')
-      d.show(S.shadow, 202.4, 0, 2.5, 0, 'angry')
-      d.shot('two', S.hero, { with: S.shadow, side: 8 })
+      d.show(S.hero, 196, 0, 2.5, 180, 'shock')
+      d.show(S.shadow, 204, 0, 2.5, 0, 'angry')
+      d.shot('two', S.hero, { with: S.shadow, side: 13 })
       d.talk(S.hero)
     }
 
