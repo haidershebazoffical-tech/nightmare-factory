@@ -171,7 +171,7 @@ for f, loc, aim in [
         track = cam_pos.constraints.new("TRACK_TO")
         track.target = target
         track.track_axis = "TRACK_NEGATIVE_Z"
-        track.up_axis = "UP_Y"
+        track.up_axis = "UP_Z"
     cam_pos.location = loc
     cam_pos.keyframe_insert(data_path="location",frame=f)
 
