@@ -8,7 +8,8 @@ from pathlib import Path
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont
 
-from video_renderer import VOICE_MAP, build_srt, create_soundscape
+from video_renderer import VOICE_MAP, create_soundscape
+from nightmare_audio import build_word_srt, create_sfx_track
 
 WIDTH, HEIGHT = 540, 960
 DURATION = 30
@@ -89,6 +90,12 @@ def render(language="it", output_root="output"):
     videos = root / "videos"
     videos.mkdir(parents=True, exist_ok=True)
     ambience = create_soundscape(work / "mvp_soundscape.wav", duration=DURATION)
+    effects = create_sfx_track(
+        work / "mvp_purffle_effects.wav",
+        duration=DURATION,
+        scene_starts=[10, 20],
+        extra_events=[(28.5, "hit")],
+    )
     clips = []
     subtitle_scenes = []
     for index, scene in enumerate(SCENES):
@@ -101,13 +108,16 @@ def render(language="it", output_root="output"):
         audio = (
             "[1:a]atrim=duration=10,volume=0.22[ambience];"
             "[2:a]atrim=duration=10,volume=1.0[voice];"
-            "[ambience][voice]amix=inputs=2:duration=longest:dropout_transition=0,"
+            "[3:a]volume=0.55[sfx];"
+            "[sfx][voice]sidechaincompress=threshold=0.025:ratio=3:attack=10:release=220[sfxduck];"
+            "[ambience][voice][sfxduck]amix=inputs=3:duration=longest:dropout_transition=0,"
             "alimiter=limit=0.92[a]"
         )
         subprocess.run([
             "ffmpeg", "-y", "-loop", "1", "-i", str(image),
             "-ss", str(start), "-t", "10", "-i", str(ambience),
-            "-i", str(voice), "-filter_complex", audio,
+            "-i", str(voice), "-ss", str(start), "-t", "10", "-i", str(effects),
+            "-filter_complex", audio,
             "-map", "0:v:0", "-map", "[a]",
             "-vf", "scale=720:1280,zoompan=z='min(zoom+0.0012,1.10)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p",
             "-t", "10", "-r", "25", "-c:v", "libx264", "-preset", "ultrafast",
@@ -117,7 +127,7 @@ def render(language="it", output_root="output"):
         subtitle_scenes.append({"start": start, "end": end, "narration": scene["narration"]})
 
     subtitle = videos / "nightmare_factory_mvp_it.srt"
-    subtitle.write_text(build_srt(subtitle_scenes), encoding="utf-8")
+    subtitle.write_text(build_word_srt(subtitle_scenes, language), encoding="utf-8")
     concat = work / "concat.txt"
     concat.write_text("".join(f"file '{clip.resolve()}'\n" for clip in clips), encoding="utf-8")
     final = videos / "nightmare_factory_mvp_it.mp4"
