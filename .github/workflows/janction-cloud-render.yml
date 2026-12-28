@@ -1,0 +1,62 @@
+name: JANCTION Blender cloud-render proof of concept
+
+on:
+  workflow_dispatch:
+    inputs:
+      frames:
+        description: "Frames to render (default 1-120 = 5 seconds)"
+        required: true
+        default: "1-120"
+      width:
+        description: "Vertical output width"
+        required: true
+        default: "540"
+      height:
+        description: "Vertical output height"
+        required: true
+        default: "960"
+
+permissions:
+  contents: read
+
+jobs:
+  cloud-render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout experiment branch
+        uses: actions/checkout@v4
+
+      - name: Explain missing API key
+        if: ${{ secrets.JANCTION_RENDER_API_KEY == '' }}
+        run: |
+          echo "JANCTION_RENDER_API_KEY is not configured."
+          echo "Create a free key at https://render.janction.jp/start and add it in GitHub Settings > Secrets and variables > Actions."
+          echo "No rendering request was submitted and no payment was made." >> "$GITHUB_STEP_SUMMARY"
+          echo "Add the repository secret JANCTION_RENDER_API_KEY, then run this workflow manually." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Render Blender scene on JANCTION GPU (free-credit cap)
+        if: ${{ secrets.JANCTION_RENDER_API_KEY != '' }}
+        id: render
+        uses: JasmyLab-JANCTION/render-janction@v1
+        with:
+          api-key: ${{ secrets.JANCTION_RENDER_API_KEY }}
+          scene-file: scenes/nightmare_hallway.py
+          kind: final
+          frames: ${{ inputs.frames }}
+          width: ${{ inputs.width }}
+          height: ${{ inputs.height }}
+          output: mp4
+          engine: eevee
+          samples: "16"
+          max-cost-yen: "0"
+          timeout-seconds: "900"
+
+      - name: Upload MP4 and render metadata
+        if: ${{ secrets.JANCTION_RENDER_API_KEY != '' && success() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: janction-nightmare-hallway-mp4
+          path: render-output/
+          if-no-files-found: error
+          retention-days: 7
