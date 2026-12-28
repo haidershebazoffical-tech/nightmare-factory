@@ -80,12 +80,15 @@ def render(language="en", output_root="output"):
     subtitle_path.write_text(build_srt(scenes),encoding="utf-8")
     clips = []
     for index, scene in enumerate(scenes):
-        frame=work/f"scene_{index+1}.png"; voice_file=work/f"voice_{index+1}.mp3"; clip=work/f"clip_{index+1}.mp4"
-        if not frame.exists():
-            draw_scene(scene,index,frame)
+        frame=work/f"scene_{index+1}.png"; animated=work/f"scene_{index+1}.mp4"; voice_file=work/f"voice_{index+1}.mp3"; clip=work/f"clip_{index+1}.mp4"
         asyncio.run(create_voice(scene["narration"],VOICE_MAP[language],voice_file))
-        zoom=("scale=720:1280,zoompan=z='min(zoom+0.0007,1.08)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p")
-        run_command(["ffmpeg","-y","-loop","1","-i",str(frame),"-i",str(voice_file),"-vf",zoom,"-af","apad","-t","10","-r",str(FPS),"-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k",str(clip)])
+        if animated.exists():
+            run_command(["ffmpeg","-y","-i",str(animated),"-i",str(voice_file),"-map","0:v:0","-map","1:a:0","-vf","scale=540:960:force_original_aspect_ratio=decrease,pad=540:960:(ow-iw)/2:(oh-ih)/2,format=yuv420p","-af","apad","-t","10","-r",str(FPS),"-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k",str(clip)])
+        else:
+            if not frame.exists():
+                draw_scene(scene,index,frame)
+            zoom=("scale=720:1280,zoompan=z='min(zoom+0.0007,1.08)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p")
+            run_command(["ffmpeg","-y","-loop","1","-i",str(frame),"-i",str(voice_file),"-vf",zoom,"-af","apad","-t","10","-r",str(FPS),"-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k",str(clip)])
         clips.append(clip)
     concat=work/"concat.txt"
     concat.write_text("".join(f"file '{p.resolve()}'\n" for p in clips),encoding="utf-8")
