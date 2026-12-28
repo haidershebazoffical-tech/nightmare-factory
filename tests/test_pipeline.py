@@ -3,6 +3,7 @@
 import unittest
 
 from character_generator import create_character_prompt, get_character
+from image_prompt_generator import generate_image_prompts
 from scene_generator import generate_scenes
 from story_engine import LANGUAGES, generate_story
 
@@ -47,6 +48,20 @@ class CharacterAndSceneTests(unittest.TestCase):
                     self.assertTrue(scene["narration"])
                     self.assertTrue(scene["visual_prompt"])
                     self.assertTrue(scene["character_description"])
+
+    def test_image_prompts_are_consistent_and_vertical(self):
+        for language in LANGUAGES:
+            with self.subTest(language=language):
+                result = generate_image_prompts(language)
+                self.assertEqual(result["language"], language)
+                self.assertEqual(result["image_count"], 6)
+                self.assertEqual(len(result["images"]), 6)
+                for image in result["images"]:
+                    self.assertEqual(image["aspect_ratio"], "9:16")
+                    self.assertEqual(image["character_id"], "CHAR_001")
+                    self.assertEqual(image["consistency_group"], "daniel_v1")
+                    self.assertIn("Daniel", image["prompt"])
+                    self.assertTrue(image["negative_prompt"])
 
 
 if __name__ == "__main__":
