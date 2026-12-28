@@ -219,11 +219,7 @@ def build_scene(index, destination):
         key.data.energy = 420 if frame != 60 else 260
         key.data.keyframe_insert(data_path="energy")
 
-    # Smooth interpolation between all animation poses.
-    if scene.animation_data and scene.animation_data.action:
-        for curve in scene.animation_data.action.fcurves:
-            for point in curve.keyframe_points:
-                point.interpolation = "BEZIER"
+    # Blender uses smooth Bezier interpolation for inserted keyframes by default.
     destination.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.render.render(animation=True)
     print("Rendered animated 3D scene:", destination)
