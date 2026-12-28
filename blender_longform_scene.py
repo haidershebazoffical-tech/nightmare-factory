@@ -209,7 +209,7 @@ def build(language, scene_number, frame_count, output):
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = False
     scene.world.color = (0.003, 0.004, 0.009)
-    scene.view_settings.view_transform = "AgX"
+    scene.view_settings.view_transform = "Standard"
     scene.camera.data.dof.use_dof = True
     scene.camera.data.dof.focus_object = door
     scene.camera.data.dof.aperture_fstop = 4.0
@@ -234,14 +234,7 @@ def build(language, scene_number, frame_count, output):
         camera.keyframe_insert(data_path="location", frame=frame)
         camera.keyframe_insert(data_path="rotation_euler", frame=frame)
 
-    # Ensure smooth interpolation rather than stepped keyframes.
-    for obj in bpy.data.objects:
-        animation = obj.animation_data
-        if animation and animation.action:
-            for fc in animation.action.fcurves:
-                for point in fc.keyframe_points:
-                    point.interpolation = "BEZIER"
-
+    # Blender keyframes use Bezier interpolation by default for a smooth camera and prop move.
     output.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.render.render(animation=True)
     print(f"Rendered Blender shot: {output} ({frame_count} frames at {FPS} fps)")
