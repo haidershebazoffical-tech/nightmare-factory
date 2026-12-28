@@ -72,7 +72,7 @@ def point_camera(camera, target):
     camera.rotation_euler = (Vector(target) - camera.location).to_track_quat("-Z", "Y").to_euler()
 
 
-def build_scene(index, destination):
+def build_scene(index, destination, frame_count=24):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     for datablocks in (bpy.data.materials, bpy.data.cameras, bpy.data.lights, bpy.data.curves, bpy.data.meshes):
@@ -178,7 +178,7 @@ def build_scene(index, destination):
     scene.render.resolution_percentage = 80
     scene.render.fps = 8
     scene.frame_start = 1
-    scene.frame_end = 80
+    scene.frame_end = frame_count
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
     scene.render.film_transparent = False
@@ -192,43 +192,44 @@ def build_scene(index, destination):
     scene.camera.data.dof.aperture_fstop = 3.2
 
     # Real keyframed motion: a slow camera push, Daniel reacting, and the entity closing in.
-    for frame, offset in ((1, 0.0), (60, 0.10), (120, 0.28)):
+    middle_frame = max(2, frame_count // 2)
+    for frame, offset in ((1, 0.0), (middle_frame, 0.10), (frame_count, 0.28)):
         scene.frame_set(frame)
         camera.location = (offset * 0.25, -7.5 + offset, 2.7 + offset * 0.08)
         point_camera(camera, (0.0, 1.0, 1.65))
         camera.keyframe_insert(data_path="location")
         camera.keyframe_insert(data_path="rotation_euler")
         head.rotation_euler[2] = 0.0 if frame == 1 else (0.10 if frame == 60 else -0.24)
-        head.location.z = 1.92 if frame == 1 else (1.96 if frame == 60 else 1.88)
+        head.location.z = 1.92 if frame == 1 else (1.96 if frame == middle_frame else 1.88)
         head.keyframe_insert(data_path="rotation_euler")
         head.keyframe_insert(data_path="location")
         hair_obj.rotation_euler = head.rotation_euler
         hair_obj.location.z = head.location.z + 0.31
         hair_obj.keyframe_insert(data_path="rotation_euler")
         hair_obj.keyframe_insert(data_path="location")
-        torso.location.z = 1.15 + (0.025 if frame == 60 else 0.0)
+        torso.location.z = 1.15 + (0.025 if frame == middle_frame else 0.0)
         torso.keyframe_insert(data_path="location")
         # A visible reaction: eyelids narrow and the mouth opens as Daniel notices the entity.
-        eye_scale = (0.045, 0.025, 0.06) if frame == 1 else ((0.045, 0.025, 0.035) if frame == 60 else (0.045, 0.025, 0.06))
+        eye_scale = (0.045, 0.025, 0.06) if frame == 1 else ((0.045, 0.025, 0.035) if frame == middle_frame else (0.045, 0.025, 0.06))
         left_eye.scale = eye_scale
         right_eye.scale = eye_scale
         left_eye.keyframe_insert(data_path="scale")
         right_eye.keyframe_insert(data_path="scale")
-        mouth.scale = (0.075, 0.025, 0.025 if frame != 120 else 0.095)
+        mouth.scale = (0.075, 0.025, 0.025 if frame != frame_count else 0.095)
         mouth.keyframe_insert(data_path="scale")
-        left_brow.rotation_euler[1] = 0.0 if frame == 1 else (0.12 if frame == 120 else 0.04)
-        right_brow.rotation_euler[1] = 0.0 if frame == 1 else (-0.12 if frame == 120 else -0.04)
+        left_brow.rotation_euler[1] = 0.0 if frame == 1 else (0.12 if frame == frame_count else 0.04)
+        right_brow.rotation_euler[1] = 0.0 if frame == 1 else (-0.12 if frame == frame_count else -0.04)
         left_brow.keyframe_insert(data_path="rotation_euler")
         right_brow.keyframe_insert(data_path="rotation_euler")
         if shadow_parts:
             for part in shadow_parts:
-                part.location.y = 1.9 - (frame - 1) / 119 * (0.65 + 0.12 * (index - 3))
+                part.location.y = 1.9 - (frame - 1) / max(1, frame_count - 1) * (0.65 + 0.12 * (index - 3))
                 part.keyframe_insert(data_path="location")
-                part.rotation_euler[2] = (frame - 1) / 119 * 0.16
+                part.rotation_euler[2] = (frame - 1) / max(1, frame_count - 1) * 0.16
                 part.keyframe_insert(data_path="rotation_euler")
-        fill.data.energy = 35 if frame == 1 else (12 if frame == 60 else 55)
+        fill.data.energy = 35 if frame == 1 else (12 if frame == middle_frame else 55)
         fill.data.keyframe_insert(data_path="energy")
-        key.data.energy = 420 if frame != 60 else 260
+        key.data.energy = 420 if frame != middle_frame else 260
         key.data.keyframe_insert(data_path="energy")
 
     # Blender uses smooth Bezier interpolation for inserted keyframes by default.
@@ -240,14 +241,18 @@ def build_scene(index, destination):
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     language = args[args.index("--language") + 1] if "--language" in args else "it"
+    scene_count = int(args[args.index("--scene-count") + 1]) if "--scene-count" in args else 6
+    frame_count = int(args[args.index("--frame-count") + 1]) if "--frame-count" in args else 80
+    if not 1 <= scene_count <= 6 or not 2 <= frame_count <= 80:
+        raise ValueError("scene-count must be 1..6 and frame-count must be 2..80")
     root = Path("output") / "render_work" / language
     root.mkdir(parents=True, exist_ok=True)
     story_path = Path("output") / "stories" / f"story_{language}.json"
     scenes = json.loads(story_path.read_text(encoding="utf-8"))["scenes"]
     if len(scenes) != 6:
         raise ValueError("The 3D renderer expects exactly six scenes.")
-    for index in range(6):
-        build_scene(index, root / f"scene_{index + 1}.mp4")
+    for index in range(scene_count):
+        build_scene(index, root / f"scene_{index + 1}.mp4", frame_count=frame_count)
 
 
 if __name__ == "__main__":
