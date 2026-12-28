@@ -107,7 +107,7 @@ jobs:
           node voice.mjs check
           node voice.mjs make --pause 0.08
           node render.mjs check | tee story-timing.txt
-          DURATION=$(awk '/^Total / {print $2}' story-timing.txt)
+          DURATION=$(awk '/^Total / {gsub(/s$/, "", $2); print $2}' story-timing.txt)
           python -c "import sys; d=float(sys.argv[1]); assert d <= 16.0, f'Voice/story timing exceeds 16 seconds: {d}'" "$DURATION"
 
       - name: Render 16-second horror video
