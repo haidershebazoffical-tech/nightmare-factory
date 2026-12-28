@@ -1,5 +1,4 @@
-// Prompt-driven 16-second bedroom horror prototype.
-// Every pose is derived from the current beat; no transform accumulates across frames.
+// Stateless bedroom horror scene with camera-safe blocking and clear floor space.
 import { setThree, T, Classic, indoor, grade, renderShot, loadFonts, direct, captions } from '../lib/blocky/index.js'
 
 export default {
@@ -7,8 +6,8 @@ export default {
     setThree(THREE)
     await loadFonts()
 
-    // indoor() returns the THREE.Group itself, not a wrapper object.
-    // Its built-in point lights provide the bedroom's night lighting.
+    // Bedroom bounds: x ±12, z ±10 around world origin [200,0,0].
+    // Stage actors in the open front half, away from the bed, nightstand and wardrobe.
     const room = indoor({ kind: 'bedroom', at: [200, 0, 0], seed: 91, night: true })
     scene.add(room)
 
@@ -27,9 +26,8 @@ export default {
     scene.add(hero.root, shadow.root)
 
     const phoneGlow = new T.PointLight('#83bfff', 9, 7)
-    phoneGlow.position.set(200.8, 2.2, 2.6)
+    phoneGlow.position.set(199.2, 2.2, 6.4)
     scene.add(phoneGlow)
-
     return { hero, shadow, phoneGlow }
   },
 
@@ -37,14 +35,13 @@ export default {
     const { state: S, index: k } = env
     const d = direct(env, [S.hero, S.shadow])
 
-    // The articulated Classic rig contains intentional internal mesh contacts (shoulders/torso/hips).
-    // Keep inter-character and floor checks active; skip only self-overlap checks for this rig.
+    // The avatar rig has designed internal limb/torso contacts; retain all other QA.
     S.hero.allowSelf = true
     S.shadow.allowSelf = true
 
-    // Room origin x=200. Keep the second character well outside Daniel's arm span.
-    const heroPos = [200, 0, 2.5]
-    const visitorPos = [200, 0, -5.5] // 8 studs apart.
+    // Clear floor area in front of the furniture; maintain generous actor separation.
+    const heroPos = [197.5, 0, 5.5]
+    const callerPos = [202.5, 0, 5.5]
 
     if (k === 0) {
       d.show(S.hero, ...heroPos, 180, 'worried')
@@ -52,23 +49,21 @@ export default {
       d.talk(S.hero)
     } else if (k === 1) {
       d.show(S.hero, ...heroPos, 180, 'worried')
-      d.shot('medium', S.hero, { side: 24 })
+      d.shot('medium', S.hero, { side: 20 })
       d.talk(S.hero)
     } else if (k === 2) {
       d.show(S.hero, ...heroPos, 180, 'scared')
       d.insert('phone')
-      d.allowEmpty() // Intentional phone insert while Daniel narrates off-screen.
+      d.allowEmpty()
       d.talk(S.hero)
     } else if (k === 3) {
       d.show(S.hero, ...heroPos, 180, 'scared')
-      d.show(S.shadow, ...visitorPos, 0, 'scared')
-      d.closeUp(S.hero, { side: 16, tight: 1.15 })
+      d.shot('medium', S.hero, { side: 18 })
       d.talk(S.hero)
     } else {
-      // A two-character reveal with deliberately separated grounded positions.
-      d.show(S.hero, 196, 0, 2.5, 180, 'shock')
-      d.show(S.shadow, 204, 0, 2.5, 0, 'angry')
-      d.shot('two', S.hero, { with: S.shadow, side: 13 })
+      d.show(S.hero, ...heroPos, 180, 'shock')
+      d.show(S.shadow, ...callerPos, 0, 'angry')
+      d.shot('two', S.hero, { with: S.shadow, side: 16 })
       d.talk(S.hero)
     }
 
