@@ -80,10 +80,12 @@ def render(language="en", output_root="output"):
     subtitle_path.write_text(build_srt(scenes),encoding="utf-8")
     clips = []
     for index, scene in enumerate(scenes):
-        frame=work/f"scene_{index+1}.png"; animated=work/f"scene_{index+1}.mp4"; voice_file=work/f"voice_{index+1}.mp3"; clip=work/f"clip_{index+1}.mp4"
+        frame=work/f"scene_{index+1}.png"; frame_pattern=work/f"scene_{index+1}_frame_%04d.png"; first_3d_frame=work/f"scene_{index+1}_frame_0001.png"; voice_file=work/f"voice_{index+1}.mp3"; clip=work/f"clip_{index+1}.mp4"
         asyncio.run(create_voice(scene["narration"],VOICE_MAP[language],voice_file))
-        if animated.exists():
-            run_command(["ffmpeg","-y","-i",str(animated),"-i",str(voice_file),"-map","0:v:0","-map","1:a:0","-vf","scale=540:960:force_original_aspect_ratio=decrease,pad=540:960:(ow-iw)/2:(oh-ih)/2,format=yuv420p","-af","apad","-t","10","-r",str(FPS),"-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k",str(clip)])
+        if first_3d_frame.exists():
+            run_command(["ffmpeg","-y","-framerate","12","-start_number","1","-i",str(frame_pattern),"-i",str(voice_file),"-map","0:v:0","-map","1:a:0","-vf","scale=540:960:force_original_aspect_ratio=decrease,pad=540:960:(ow-iw)/2:(oh-ih)/2,format=yuv420p","-af","apad","-t","10","-r",str(FPS),"-c:v","libx264","-preset","veryfast","-crf","24","-c:a","aac","-b:a","128k",str(clip)])
+            for rendered_frame in work.glob(f"scene_{index+1}_frame_*.png"):
+                rendered_frame.unlink()
         else:
             if not frame.exists():
                 draw_scene(scene,index,frame)
