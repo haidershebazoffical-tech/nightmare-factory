@@ -12,10 +12,10 @@ The benchmark uses a single 5-second horror scene brief at 720x1280 and 30 fps (
 
 | Engine | Verified MP4 | Render time | Output |
 |---|---:|---:|---|
-| HyperFrames | Yes | 6.1 s (CLI reports); 14 s wall-clock step | 720x1280, 30 fps, 5.0 s |
-| ManimGX | Yes | 19.5 s (renderer reports); 20 s wall-clock step | 720x1280, 30 fps, 5.03 s |
+| HyperFrames | Yes | 6.1 s (CLI reports); 15 s workflow step | 720x1280, 30 fps, 5.0 s |
+| ManimGX | Yes | 19.5 s first run; 4.1 s subsequent run | 720x1280, 30 fps, 5.0 s |
 
-HyperFrames is currently faster on this CPU-only runner. These timings are for a simple 5-second scene and do not establish 60-second production performance or visual quality. ManimGX's caption was initially too small; after increasing it, the automated layout check detected an overlap with the phone. The caption has now been moved lower and requires one final layout verification.
+HyperFrames is currently faster on this CPU-only runner. These timings are for a simple 5-second scene and do not establish 60-second production performance or visual quality. ManimGX's caption was initially too small; after increasing it and moving it lower, the latest automated layout check reports no problems in 7 samples. The second render was substantially faster than the first, so repeated warm/cold runs are needed before choosing a winner.
 
 ## Run
 
