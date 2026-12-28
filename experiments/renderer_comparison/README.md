@@ -4,7 +4,7 @@ The benchmark uses a single 5-second horror scene brief at 720x1280 and 30 fps (
 
 ## Candidate status
 
-- HyperFrames: HTML/CSS/GSAP composition, rendered with the official CLI.
+- HyperFrames: HTML/CSS/GSAP composition, rendered with the official CLI (the CLI receives the project directory containing index.html).
 - ManimGX: Python scene rendered with the official `manimgx render` CLI.
 - Motion Canvas: not yet included in the MP4 timing matrix. Its project scaffolder is available, but a reproducible headless MP4 export path must be verified before claiming a fair render comparison. A build-only smoke test would not count as a video benchmark.
 
