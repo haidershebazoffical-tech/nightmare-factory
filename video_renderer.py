@@ -176,7 +176,7 @@ def create_soundscape(destination, duration=60):
 
 
 async def create_voice(text, voice, destination):
-    await edge_tts.Communicate(text, voice, rate="-4%", volume="+0%").save(str(destination))
+    await edge_tts.Communicate(text, voice, rate="+5%", volume="+0%").save(str(destination))
 
 
 def _render_clip(frame_pattern, first_frame, voice_file, soundscape, clip, scene_index):
