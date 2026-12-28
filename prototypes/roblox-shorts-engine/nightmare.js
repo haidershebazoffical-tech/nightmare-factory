@@ -1,16 +1,12 @@
-// Stateless bedroom horror scene with camera-safe blocking and clear floor space.
+// 30-second vertical Roblox-like horror scene. Stateless blocking on every frame.
 import { setThree, T, Classic, indoor, grade, renderShot, loadFonts, direct, captions } from '../lib/blocky/index.js'
 
 export default {
   async create({ THREE, scene }) {
     setThree(THREE)
     await loadFonts()
-
-    // Bedroom bounds: x ±12, z ±10 around world origin [200,0,0].
-    // Stage actors in the open front half, away from the bed, nightstand and wardrobe.
     const room = indoor({ kind: 'bedroom', at: [200, 0, 0], seed: 91, night: true })
     scene.add(room)
-
     const hero = Classic({
       name: 'Daniel', skin: '#b98b68',
       top: { kind: 'hoodie', color: '#303744' },
@@ -24,7 +20,6 @@ export default {
       hair: { style: 'none' }, scale: 1.1, seed: 29
     })
     scene.add(hero.root, shadow.root)
-
     const phoneGlow = new T.PointLight('#83bfff', 9, 7)
     phoneGlow.position.set(199.2, 2.2, 6.4)
     scene.add(phoneGlow)
@@ -34,40 +29,31 @@ export default {
   update(env) {
     const { state: S, index: k } = env
     const d = direct(env, [S.hero, S.shadow])
-
-    // The avatar rig has designed internal limb/torso contacts; retain all other QA.
     S.hero.allowSelf = true
     S.shadow.allowSelf = true
 
-    // Clear floor area in front of the furniture; maintain generous actor separation.
-    const heroPos = [197.5, 0, 5.5]
-    const callerPos = [202.5, 0, 5.5]
+    const heroX = [197.5,197.5,197.5,197.5,197.5,196.8,196.8,196.8][k] ?? 197.5
+    const heroZ = [5.5,5.5,5.5,4.8,4.8,4.8,4.8,4.8][k] ?? 5.5
+    const callerX = [203.5,203.5,203.5,203.5,203.5,203.5,202.5,202.5][k] ?? 203.5
+    const callerZ = [0.5,0.5,0.5,0.5,0.5,0.5,1.5,1.5][k] ?? 0.5
+    const faces = ['worried','uneasy','scared','scared','shock','terrified','panic','shock']
+    const shots = ['wide','medium','ots','low','face','medium','wide','two']
 
-    if (k === 0) {
-      d.show(S.hero, ...heroPos, 180, 'worried')
-      d.shot('wide', S.hero, { side: 18 })
-      d.talk(S.hero)
-    } else if (k === 1) {
-      d.show(S.hero, ...heroPos, 180, 'worried')
-      d.shot('medium', S.hero, { side: 20 })
-      d.talk(S.hero)
-    } else if (k === 2) {
-      d.show(S.hero, ...heroPos, 180, 'scared')
-      d.shot('medium', S.hero, { side: 20 })
-      d.talk(S.hero)
-    } else if (k === 3) {
-      d.show(S.hero, ...heroPos, 180, 'scared')
-      d.shot('medium', S.hero, { side: 18 })
-      d.talk(S.hero)
-    } else {
-      d.show(S.hero, ...heroPos, 180, 'shock')
-      d.show(S.shadow, ...callerPos, 0, 'angry')
-      d.shot('wide', S.hero, { side: 22 })
-      d.allowEmpty()
-      d.talk(S.hero)
-    }
+    d.show(S.hero, heroX, 0, heroZ, 180, faces[k] ?? 'scared')
+    if (k >= 5) d.show(S.shadow, callerX, 0, callerZ, 0, 'angry')
 
-    S.phoneGlow.intensity = k === 2 ? 12 : 5
+    if (k === 0) d.shot('wide', S.hero, { side: 20 })
+    else if (k === 1) d.shot('medium', S.hero, { side: 18 })
+    else if (k === 2) d.shot('ots', S.hero, { side: 16 })
+    else if (k === 3) d.shot('low', S.hero, { side: 18 })
+    else if (k === 4) d.shot('face', S.hero, { side: 14 })
+    else if (k === 5) d.shot('medium', S.hero, { side: 18 })
+    else if (k === 6) d.shot('wide', S.hero, { side: 20 })
+    else d.shot('two', S.hero, { with: S.shadow, side: 18 })
+
+    if (k === 7) d.allowEmpty()
+    d.talk(S.hero)
+    S.phoneGlow.intensity = k < 2 ? 12 : (k > 5 ? 2 : 6)
     d.done()
   },
 
