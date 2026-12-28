@@ -165,7 +165,8 @@ def build_scene(index, destination):
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
-    scene.eevee.taa_render_samples = 16 if hasattr(scene, "eevee") else 16
+    if hasattr(scene, "eevee"):
+        scene.eevee.taa_render_samples = 16
     scene.render.resolution_x = WIDTH
     scene.render.resolution_y = HEIGHT
     scene.render.resolution_percentage = 100
