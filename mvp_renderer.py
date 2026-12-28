@@ -119,7 +119,7 @@ def render(language="it", output_root="output"):
     subtitle = videos / "nightmare_factory_mvp_it.srt"
     subtitle.write_text(build_srt(subtitle_scenes), encoding="utf-8")
     concat = work / "concat.txt"
-    concat.write_text("".join(f"file '{clip.resolve()}'\\n" for clip in clips), encoding="utf-8")
+    concat.write_text("".join(f"file '{clip.resolve()}'\n" for clip in clips), encoding="utf-8")
     final = videos / "nightmare_factory_mvp_it.mp4"
     subtitle_filter = str(subtitle.resolve()).replace("\\", "\\\\").replace(":", "\\:")
     subprocess.run([
