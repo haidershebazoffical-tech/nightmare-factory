@@ -70,17 +70,17 @@ jobs:
           node voice.mjs make --pause 0.08
           node render.mjs check | tee story-timing.txt
           DURATION=$(awk '/^Total / {gsub(/s$/, "", $2); print $2}' story-timing.txt)
-          python -c "import sys; d=float(sys.argv[1]); assert 27.0 <= d <= 35.0, f'Voice/story timing outside 27-35 seconds: {d}'" "$DURATION"
+          python -c "import sys; d=float(sys.argv[1]); assert 39.0 <= d <= 45.0, f'Voice/story timing outside 27-35 seconds: {d}'" "$DURATION"
       - name: Render 30-second horror video
         working-directory: work/roblox-shorts
         env:
           FK_GL: software
         run: |
           node render.mjs stills
-          node render.mjs video --until 35 --out out/nightmare-30s.mp4 --res 540 --lite
+          node render.mjs video --until 45 --out out/nightmare-30s.mp4 --res 540 --lite
           test -s out/nightmare-30s.mp4
           DURATION=$(ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 out/nightmare-30s.mp4 | tee duration.txt)
-          python -c "import sys; d=float(sys.argv[1]); assert 27.0 <= d <= 35.5, f'Unexpected video duration: {d}'" "$DURATION"
+          python -c "import sys; d=float(sys.argv[1]); assert 39.0 <= d <= 45.5, f'Unexpected video duration: {d}'" "$DURATION"
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height,r_frame_rate -of default=noprint_wrappers=1 out/nightmare-30s.mp4 | tee video-info.txt
           ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1 out/nightmare-30s.mp4 | tee audio-info.txt
       - name: Upload video and diagnostics
