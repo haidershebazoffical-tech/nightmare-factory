@@ -23,18 +23,26 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install Blender and FFmpeg (use runner package indexes)
-        timeout-minutes: 8
+      - name: Install portable Blender and verify FFmpeg
+        timeout-minutes: 10
         run: |
-          sudo apt-get install -y --no-install-recommends blender ffmpeg
-          blender --version
+          BLENDER_ARCHIVE="blender-4.5.3-linux-x64.tar.xz"
+          curl -fL --retry 3 --retry-delay 3 "https://download.blender.org/release/Blender4.5/$BLENDER_ARCHIVE" -o "$RUNNER_TEMP/$BLENDER_ARCHIVE"
+          tar -xf "$RUNNER_TEMP/$BLENDER_ARCHIVE" -C "$RUNNER_TEMP"
+          echo "BLENDER_BIN=$RUNNER_TEMP/blender-4.5.3-linux-x64/blender" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/blender-4.5.3-linux-x64/blender" --version
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
           ffmpeg -version
+          ffprobe -version
 
       - name: Render 6-second 3D horror shot
         working-directory: experiments/anim_studio_horror
         run: |
           mkdir -p frames
-          blender -b --python render_horror.py -- --output ../../output/videos/anim_studio_horror_proof.mp4
+          "$BLENDER_BIN" -b --python render_horror.py -- --output ../../output/videos/anim_studio_horror_proof.mp4
           test -s ../../output/videos/anim_studio_horror_proof.mp4
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 ../../output/videos/anim_studio_horror_proof.mp4
 
