@@ -53,8 +53,7 @@ export default {
       d.talk(S.hero)
     } else if (k === 2) {
       d.show(S.hero, ...heroPos, 180, 'scared')
-      d.insert('phone')
-      d.allowEmpty()
+      d.shot('medium', S.hero, { side: 20 })
       d.talk(S.hero)
     } else if (k === 3) {
       d.show(S.hero, ...heroPos, 180, 'scared')
@@ -63,7 +62,8 @@ export default {
     } else {
       d.show(S.hero, ...heroPos, 180, 'shock')
       d.show(S.shadow, ...callerPos, 0, 'angry')
-      d.shot('two', S.hero, { with: S.shadow, side: 16 })
+      d.shot('wide', S.hero, { side: 22 })
+      d.allowEmpty()
       d.talk(S.hero)
     }
 
