@@ -11,10 +11,23 @@ English, Hindi, Italian and German.
 - Generate structured horror stories (six scenes / 60 seconds).
 - Generate consistent character descriptions and scene animation plans.
 - Export six consistent 9:16 image prompts per language.
-- Optional ComfyUI integration to render actual PNG images.
-- Automated tests and GitHub Actions CI.
+- Optional ComfyUI API adapter for a reachable ComfyUI server.
+- GitHub Actions tests and downloadable production assets.
 
-## Generate project assets
+## iPhone-only workflow
+
+You can prepare and download the prompts using Safari on iPhone. No local Python or PC is needed.
+
+1. Open the repository's **Actions** tab: https://github.com/haidershebazoffical-tech/nightmare-factory/actions
+2. Select **Nightmare Factory CI**, tap **Run workflow**, then **Run workflow** again.
+3. Wait for the run to finish successfully.
+4. Open that run, scroll to **Artifacts**, and download `nightmare-factory-assets`.
+5. Extract the ZIP in the iPhone Files app. Open `images/image_prompts_en.json` (or `it`, `de`, `hi`) to copy each scene prompt.
+6. Open Comfy Cloud in Safari: https://cloud.comfy.org and sign in. Choose a text-to-image template, paste a prompt, and run it. Save the generated image to your assets.
+
+Comfy Cloud runs on remote GPUs in a browser. New accounts currently receive five free workflow runs; further usage requires credits or a paid plan. Check current pricing before running a batch.
+
+## Generate locally
 
 Requires Python 3.12 or newer. The core pipeline uses only Python's standard library.
 
@@ -25,30 +38,16 @@ python main.py
 
 Generated files are written to `output/`: character references, stories, scene plans and image prompt manifests.
 
-## Render actual images with ComfyUI
+## Optional ComfyUI API adapter
 
-The repository includes an optional ComfyUI API client. ComfyUI is not hosted by GitHub Actions and must be running on a computer or hosted server reachable from the machine running this project.
-
-1. Open ComfyUI and load an image-generation workflow with a checkpoint/model installed.
-2. Export it using **Save (API Format)** and save the JSON as `workflow_api.json` in the project root.
-3. Identify the two text-encoder nodes used for positive and negative prompts. Both nodes must have an input named `text`.
-4. Set these environment variables in the terminal/session running the project:
-   - `COMFYUI_URL` — base URL of the ComfyUI server, e.g. `http://127.0.0.1:8188`.
-   - `COMFYUI_WORKFLOW` — path to the exported API workflow JSON.
-   - `COMFYUI_POSITIVE_NODE` — node ID for the positive prompt.
-   - `COMFYUI_NEGATIVE_NODE` — node ID for the negative prompt.
-5. Run `python render_images.py en` to render the six English scenes. Use `it`, `de` or `hi` for another language.
-
-Rendered PNG files are saved in `output/rendered_images/<language>/`.
-
-**Security:** do not commit private server URLs, passwords, access tokens, or API keys. Do not expose a ComfyUI server directly to the public internet without authentication and appropriate network protection.
+`comfyui_client.py` and `render_images.py` target a standard ComfyUI server API reachable from the machine running Python. They do not directly call the Comfy Cloud hosted API. For iPhone-only use, follow the browser workflow above.
 
 ## Important limitations
 
-- Visual consistency is prompt-based. For stronger identity consistency, add a character reference image, IP-Adapter or a compatible character-consistency workflow in ComfyUI.
-- The adapter downloads generated images but does not install ComfyUI, download model checkpoints, or host a GPU server.
-- A local ComfyUI server cannot run directly inside the GitHub repository or on the iPhone browser alone.
+- Visual consistency is prompt-based. For stronger identity consistency, use a character reference image or a compatible character-consistency workflow.
+- GitHub Actions generates downloadable JSON assets; it does not render PNG images itself.
+- Comfy Cloud is a separate hosted service with its own usage limits and pricing.
 
 ## Project status
 
-Development — Version 0.3.0
+Development — Version 0.3.1
