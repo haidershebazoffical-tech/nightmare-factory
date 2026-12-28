@@ -41,6 +41,15 @@ jobs:
         env:
           VIDEO_LANGUAGE: ${{ inputs.language || 'it' }}
         run: blender -b --python blender_scene_generator.py -- --language "$VIDEO_LANGUAGE"
+      - name: Verify all six 3D scenes were rendered
+        if: github.event_name != 'pull_request'
+        env:
+          VIDEO_LANGUAGE: ${{ inputs.language || 'it' }}
+        run: |
+          for scene in 1 2 3 4 5 6; do
+            test -s "output/render_work/${VIDEO_LANGUAGE}/scene_${scene}_frame_0001.png"
+            test -s "output/render_work/${VIDEO_LANGUAGE}/scene_${scene}_frame_0120.png"
+          done
       - name: Render complete narrated video
         if: github.event_name != 'pull_request'
         env:
