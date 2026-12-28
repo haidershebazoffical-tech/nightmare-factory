@@ -1,0 +1,88 @@
+name: Roblox-style Blox Studio prototype
+
+on:
+  push:
+    branches: [experiment/roblox-bloxstudio-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roblox-bloxstudio-prototype
+  cancel-in-progress: true
+
+jobs:
+  render-10-second-short:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out Nightmare Factory
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg xz-utils libx11-6 libxi6 libxrender1 libxfixes3 libxkbcommon0 libsm6 libgl1 libegl1 libdbus-1-3 libfontconfig1
+          ffmpeg -version
+
+      - name: Download Blender 5.2.5
+        run: |
+          wget -q https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
+          tar -xf blender-5.2.5-linux-x64.tar.xz
+          echo "$PWD/blender-5.2.5-linux-x64" >> "$GITHUB_PATH"
+          ./blender-5.2.5-linux-x64/blender --version
+
+      - name: Fetch the upstream Blox Studio repository
+        run: |
+          git clone --depth 1 https://github.com/BetaVersionHQ/beta-version-blox-studio.git vendor/beta-version-blox-studio
+          git -C vendor/beta-version-blox-studio rev-parse HEAD | tee upstream-commit.txt
+          test -f vendor/beta-version-blox-studio/kit/projects/test10/shots.py
+          test -f vendor/beta-version-blox-studio/kit/run.py
+
+      - name: Install Blox Studio dependencies and Kokoro voice
+        working-directory: vendor/beta-version-blox-studio
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r kit/requirements.txt -r kit/requirements-voice.txt
+
+      - name: Render the 10-second Roblox-style test
+        working-directory: vendor/beta-version-blox-studio
+        env:
+          BLENDER: ${{ github.workspace }}/blender-5.2.5-linux-x64/blender
+          OMP_NUM_THREADS: "2"
+          MKL_NUM_THREADS: "2"
+        run: |
+          python kit/run.py kit/projects/test10 all
+          test -s kit/projects/test10/out/test10.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 kit/projects/test10/out/test10.mp4 | tee duration.txt
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of default=noprint_wrappers=1:nokey=1 kit/projects/test10/out/test10.mp4 | tee audio-codec.txt
+          test -s kit/projects/test10/stills_sheet.jpg
+          test -s kit/projects/test10/clash.txt
+          test -s kit/projects/test10/vo.wav
+
+      - name: Upload video and diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightmare-factory-roblox-style-10s
+          path: |
+            vendor/beta-version-blox-studio/kit/projects/test10/out/test10.mp4
+            vendor/beta-version-blox-studio/kit/projects/test10/stills_sheet.jpg
+            vendor/beta-version-blox-studio/kit/projects/test10/clash.txt
+            vendor/beta-version-blox-studio/kit/projects/test10/compile.log
+            vendor/beta-version-blox-studio/kit/projects/test10/render.log
+            vendor/beta-version-blox-studio/kit/projects/test10/voice.log
+            vendor/beta-version-blox-studio/kit/projects/test10/vo.wav
+            vendor/beta-version-blox-studio/kit/projects/test10/words.json
+            vendor/beta-version-blox-studio/kit/projects/test10/timed.json
+            upstream-commit.txt
+            vendor/beta-version-blox-studio/duration.txt
+            vendor/beta-version-blox-studio/audio-codec.txt
+          if-no-files-found: error
+          retention-days: 7
