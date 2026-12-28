@@ -1,82 +1,53 @@
-# No-PC production architecture decision — December 28, 2026
+# Free cloud rendering audit — December 28, 2026
 
-## Decision summary
+## Executive result
 
-The project must remain operable from an iPhone, must not require a local computer, and must not incur charges or subscriptions without explicit approval.
+**No free cloud GPU candidate is currently approved as Nightmare Factory's unattended Blender/video-rendering backend.** The project remains iPhone-operated and €0/month. This is an infrastructure constraint, not a creative limit.
 
-**Current finding: there is no verified, reliable path to fully autonomous, cinematic AI video generation at the requested daily volume under all three constraints (iPhone-only, €0/month, no per-video manual work).** Do not disguise a manual browser generator or a time-limited notebook as an autonomous backend.
+## Candidate assessment
 
-The production target remains:
-- Four independent language pipelines: it, en, de, hi.
-- Per language/day: one original 4–5 minute YouTube story plus two separate Shorts.
-- Reuse the two Shorts on TikTok and Instagram Reels.
-- 12 social profiles and 28 daily platform posts across all languages.
-- Autonomous creation and publishing after the user explicitly configures and authorizes the accounts.
+| Candidate | What is actually available | Decision |
+|---|---|---|
+| GitHub Actions standard hosted runner | CPU runner; useful for tests, Python orchestration, FFmpeg and lightweight rendering. No GPU on the standard runner. | Keep for orchestration and CPU tasks; not a diffusion-video host. |
+| Google Colab Free | GPU access is restricted and dynamic; hardware, usage limits and session availability vary. Free notebooks can run for at most 12 hours. Colab prioritizes interactive notebook compute; remote-control/web-UI patterns and content-generation workloads can be terminated. | Do not use as a scheduled or unattended production service. At most, consider a user-operated notebook experiment only if the specific workflow complies with current Colab rules. |
+| Kaggle Notebooks | Free GPU notebook sessions are available subject to queue and quota. | **Reject for Blender rendering.** Kaggle staff explicitly stated that Blender or similar rendering tools are generally not an appropriate use of Kaggle's no-cost compute; use could be stopped or lead to account action. |
+| Free browser video generators | User-facing free credits/allowances may exist, but are not proof of an official unattended API, stable quota, commercial rights or account eligibility. | No automation, scraping, credential storage or production dependency without all gates verified. |
+| Paid GPU cloud / larger hosted runners | Technically viable but require payment or a paid entitlement. | Not permitted unless the owner explicitly approves a budget change. |
 
-## Evidence and constraints
+## Source notes
 
-### GitHub Actions
+- Google Colab FAQ: https://research.google.com/colaboratory/faq.html
+  - Free GPU access is heavily restricted and not guaranteed.
+  - Resource limits and hardware availability fluctuate and are not published as fixed guarantees.
+  - Free notebooks can run for at most 12 hours, depending on availability and usage.
+  - Colab prioritizes interactive compute; it warns that content-generation web-UI patterns can cause runtime termination.
+- Kaggle Notebooks documentation: https://www.kaggle.com/docs/notebooks
+  - Free GPU sessions and queues are documented, with finite session duration.
+- Kaggle GPU guidance: https://www.kaggle.com/docs/efficient-gpu-usage
+  - GPU quota is finite and varies with demand.
+- Kaggle staff clarification (December 2026): https://www.kaggle.com/discussions/product-feedback/766456
+  - Staff says Blender and similar rendering workloads are generally not an appropriate fit for Kaggle's no-cost compute and may be stopped or result in account action.
+- GitHub-hosted runner specifications: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
 
-The current standard `ubuntu-latest` hosted runner provides 4 CPUs and 16 GB RAM. Standard GitHub-hosted runners do not provide a GPU. GPU-powered larger runners are a separate option associated with GitHub Team or Enterprise Cloud and are not an approved zero-cost assumption.
+## Architecture decision
 
-Conclusion: GitHub Actions remains suitable for story planning, validation, lightweight image/video composition, FFmpeg assembly, tests and orchestration. It is not a suitable host for large diffusion video models such as LTX-2.5 or Wan 2.2.
+1. Keep GitHub Actions for story generation, shot manifests, validation, tests, lightweight composition, FFmpeg and artifact delivery.
+2. Keep the provider-neutral VisualJob contract. A provider must not be enabled just because a notebook happens to offer a GPU.
+3. Require evidence for all production gates before adding a backend:
+   - documented and permitted programmatic interface;
+   - user/account eligibility confirmed;
+   - explicit rights for the intended commercial/social publishing;
+   - predictable free quota sufficient for measured throughput;
+   - unattended execution explicitly permitted;
+   - no scraping, credential harvesting or policy bypass.
+4. Keep Blender scripts and assets reproducible, but do not claim a cinematic render is available until an actual 6–8 second proof has been rendered and visually inspected.
+5. Do not schedule Colab/Kaggle jobs or depend on them for daily publishing.
+6. If no backend passes the gates, report the blocker plainly. Do not silently downgrade the visual target to a slideshow or call placeholder motion cinematic.
 
-Reference: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+## Next technical milestone
 
-### Free GPU notebooks
+Build a reproducible 6–8 second Blender shot test that can run in a permitted environment. The test must record Blender version, CPU/GPU, RAM/VRAM, render time, dimensions and frame rate, and preserve beginning/middle/end frames for visual review. Only after a real environment is confirmed should the rendering workflow be enabled.
 
-- Google Colab says free GPU access is restricted, hardware and usage limits fluctuate, and free runtimes may run for at most 12 hours. It is interactive compute, not a guaranteed always-on service.
-- Kaggle documents free GPU availability, queues at busy times, and a weekly GPU quota (documented as 30 hours in its GPU guidance). That is useful for bounded experiments, not 24/7 production.
+## Status
 
-Conclusion: Colab/Kaggle can be optional manual benchmark environments, but cannot be the production scheduler or guaranteed rendering backend.
-
-References:
-- https://research.google.com/colaboratory/faq.html
-- https://www.kaggle.com/docs/notebooks
-- https://www.kaggle.com/page/GPU-tips-and-tricks
-
-### Browser video generators
-
-Google Flow currently advertises 50 daily credits for non-subscribers, but its help page says access can be unavailable during peak hours without a subscription. Its eligibility requirements include age 18+. It is therefore not a usable assumed dependency for this user or an unattended backend.
-Dreamina currently advertises 120 daily free credits on its German help/FAQ page, but the credits are shared across image/video workflows and the number of clips depends on model, duration, resolution and retries. This is a user-facing web allowance, not evidence of an official unattended API or a stable production entitlement.
-
-Conclusion: these services may be used for optional manual visual experiments only after checking account eligibility and the actual credit cost. Do not automate browser scraping, bypass age restrictions, rely on free credits for scheduled production, or store account passwords in GitHub.
-
-References:
-- https://support.google.com/flow/answer/16353333
-- https://support.google.com/flow/answer/16526234
-- https://dreamina.capcut.com/de-de/ai-video/free-image-to-video-generator-credits-faq
-
-## Recommended architecture for this constraint set
-
-Use a modular production pipeline with an explicit visual-backend boundary:
-
-1. **Story planner (CPU / GitHub Actions):** generate 12 distinct daily story packages (3 per language), with shot lists, timing, dialogue, visual prompts and continuity IDs. A long story must be independent of that language's two Shorts.
-2. **Asset planner:** create character, creature, location and prop reference manifests. Cache and reuse approved assets so recurring characters remain consistent.
-3. **Visual backend interface:** define a provider-neutral job contract (prompt, reference assets, duration, aspect ratio, resolution, seed, status, output URI, license metadata). Do not bind the core story engine to one provider.
-4. **Backend availability gate:** permit a backend in production only if it has documented programmatic access, explicit commercial-use rights for the intended publishing, predictable free quota, and an authorized way to run without interactive logins. At present, no candidate has passed all gates.
-5. **Narration/audio (CPU):** generate narration, ambience and SFX as separate assets; validate pronunciation, duration and loudness. Keep narration/audio independent from the visual provider.
-6. **Assembly (CPU):** FFmpeg performs clip ordering, transitions, sound mix, captions and final encoding. HyperFrames is optional for titles/captions/overlays only, not the primary visual generator.
-7. **Quality gate:** validate duration, aspect ratio, audio presence, subtitle timing, black/frozen frames, scene diversity and duplicate story fingerprints before release.
-8. **Publishing:** separate publisher adapters for YouTube, TikTok and Instagram; use official APIs and explicit user-authorized credentials. No publishing is enabled until account connections, scopes, quotas and platform rules are verified.
-
-## Immediate implementation sequence
-
-1. Preserve `main`; work only on isolated development branches.
-2. Do not add a GPU model to the GitHub Actions workflow.
-3. Build and test the provider-neutral visual job contract and a mock backend first.
-4. Add a manifest-driven long-form pipeline capable of assembling 4–5 minutes from multiple shots, without pretending that placeholder motion is cinematic footage.
-5. Add automated quality checks and diverse-story checks.
-6. Benchmark any free GPU/browser candidate as a separate, opt-in experiment. Record real free quota, manual steps, age/region eligibility, API availability, license and render time.
-7. Only promote a real visual backend after a 6–10 second shot passes visual review. Do not repeat identical samples or render another four-minute prototype before this gate passes.
-
-## Explicit non-goals / safety rails
-
-- No paid APIs, cloud GPUs, subscriptions, credits purchase, larger runners or automatic renewals.
-- No silent account creation, credential collection, browser automation against consumer generator websites, or bypassing eligibility/age restrictions.
-- No merge to `main`, no social publishing, and no change to production behavior without explicit approval.
-- Never claim the 28-post/day target is achievable until throughput, quota, quality and platform permissions are measured end-to-end.
-
-## Current status
-
-**Architecture decision documented; no new renderer integrated and no production behavior changed.** The next engineering task is the provider-neutral job contract plus mock-backend tests, followed by a true multi-shot assembly/quality gate. A real cinematic generator remains blocked by the lack of a reliable, authorized, zero-cost GPU backend.
+Audit documented. No external GPU service connected. No paid resource enabled. No renderer integrated or claimed to pass. Main remains untouched.
