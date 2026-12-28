@@ -32,7 +32,7 @@ jobs:
       - name: Install system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libx11-xcb1 libxcomposite1 libxdamage1 libxrandr2 libgbm1 libasound2t64
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libcups2t64 libx11-xcb1 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libxshmfence1 libxext6 libxrender1 libpango-1.0-0 libcairo2
 
       - name: Fetch upstream Roblox Shorts Engine
         run: |
@@ -48,6 +48,15 @@ jobs:
         run: |
           npm install --no-fund --no-audit
           npx puppeteer browsers install chrome
+          CHROME="$(find "$HOME/.cache/puppeteer" -type f -path '*/chrome-linux64/chrome' | head -n 1)"
+          test -n "$CHROME"
+          echo "Chrome binary: $CHROME"
+          ldd "$CHROME" | tee chrome-ldd.txt
+          if grep -q "not found" chrome-ldd.txt; then
+            echo "Chrome has unresolved shared libraries"
+            exit 1
+          fi
+          "$CHROME" --headless --no-sandbox --disable-dev-shm-usage --disable-gpu --dump-dom about:blank > chrome-smoke-test.html
           node setup.mjs
 
       - name: Generate free narration and validate story
@@ -82,6 +91,8 @@ jobs:
             work/roblox-shorts/video-info.txt
             work/roblox-shorts/audio-info.txt
             work/roblox-shorts/*.log
+            work/roblox-shorts/chrome-ldd.txt
+            work/roblox-shorts/chrome-smoke-test.html
             upstream-commit.txt
           if-no-files-found: warn
           retention-days: 7
