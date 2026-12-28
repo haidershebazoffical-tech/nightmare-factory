@@ -1,0 +1,47 @@
+name: Anim Studio Horror Proof
+
+on:
+  push:
+    branches:
+      - experiment/anim-studio-horror-proof
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: anim-studio-horror-proof
+  cancel-in-progress: true
+
+jobs:
+  render-horror-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout experiment and pinned submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+          blender --version
+          ffmpeg -version
+
+      - name: Render 6-second 3D horror shot
+        working-directory: experiments/anim_studio_horror
+        run: |
+          mkdir -p frames
+          blender -b --python render_horror.py -- --output ../../output/videos/anim_studio_horror_proof.mp4
+          test -s ../../output/videos/anim_studio_horror_proof.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 ../../output/videos/anim_studio_horror_proof.mp4
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: anim-studio-horror-proof
+          path: output/videos/anim_studio_horror_proof.mp4
+          if-no-files-found: error
+          retention-days: 7
