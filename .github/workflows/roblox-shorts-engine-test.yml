@@ -23,6 +23,9 @@ jobs:
       - name: Checkout Nightmare Factory prototype
         uses: actions/checkout@v4
 
+      - name: Validate cinematic prompt generation
+        run: python -m unittest discover -s tests -p 'test_roblox_prompt_engine.py' -v
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -50,6 +53,7 @@ jobs:
           cp -a vendor/Roblox-Shorts-Engine/roblox-shorts/template/. work/roblox-shorts/
           cp prototypes/roblox-shorts-engine/story.json work/roblox-shorts/story.json
           cp prototypes/roblox-shorts-engine/nightmare.js work/roblox-shorts/scenes/nightmare.js
+          node --check work/roblox-shorts/scenes/nightmare.js
 
       - name: Install engine and browser
         working-directory: work/roblox-shorts
