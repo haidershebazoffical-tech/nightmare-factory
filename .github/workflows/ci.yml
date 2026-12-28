@@ -20,7 +20,7 @@ on:
         description: "Run a fast one-scene test or render the complete video"
         required: true
         type: choice
-        options: [scene-test, full-video]
+        options: [scene-test, mvp-video, full-video]
         default: scene-test
 jobs:
   test-and-render:
@@ -49,14 +49,14 @@ jobs:
       - name: Generate stories and production assets
         run: python main.py
       - name: Render procedural 3D scene(s) with Blender
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'scene-test'
         env:
           VIDEO_LANGUAGE: ${{ inputs.language }}
           SCENE_COUNT: ${{ inputs.render_mode == 'full-video' && '6' || '1' }}
           FRAME_COUNT: ${{ inputs.render_mode == 'full-video' && '80' || '24' }}
         run: blender -b --python blender_scene_generator.py -- --language "$VIDEO_LANGUAGE" --scene-count "$SCENE_COUNT" --frame-count "$FRAME_COUNT"
       - name: Verify rendered 3D scene(s)
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'scene-test'
         env:
           VIDEO_LANGUAGE: ${{ inputs.language }}
           SCENE_COUNT: ${{ inputs.render_mode == 'full-video' && '6' || '1' }}
@@ -80,6 +80,11 @@ jobs:
         env:
           VIDEO_LANGUAGE: ${{ inputs.language }}
         run: python video_renderer.py --language "$VIDEO_LANGUAGE"
+      - name: Render fast Italian MVP video
+        if: github.event_name == 'workflow_dispatch' && inputs.render_mode == 'mvp-video'
+        run: |
+          test "${{ inputs.language }}" = "it" || (echo "The first MVP currently supports Italian only; select it." && exit 1)
+          python mvp_renderer.py --language it
       - name: Upload test scene or production assets
         if: github.event_name == 'workflow_dispatch'
         uses: actions/upload-artifact@v4
