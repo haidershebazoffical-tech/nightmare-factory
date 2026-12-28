@@ -1,0 +1,67 @@
+name: Nightmare Factory long-form prototype
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "experiments/renderer_comparison/hyperframes/longform_template.html"
+      - "experiments/renderer_comparison/hyperframes/build_longform.py"
+      - ".github/workflows/longform-prototype.yml"
+permissions:
+  contents: read
+concurrency:
+  group: nightmare-longform-prototype-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Build data-driven four-minute story
+        run: |
+          python experiments/renderer_comparison/hyperframes/build_longform.py
+          python - <<'PY'
+          import json
+          d=json.load(open("build/longform/story.json"))
+          assert d["duration"] == 240 and len(d["scenes"]) == 24
+          assert len({s["environment"] for s in d["scenes"]}) >= 8
+          assert len({s["shot"] for s in d["scenes"]}) >= 12
+          assert len({s["action"] for s in d["scenes"]}) == 24
+          print("Validated 24 unique story beats, 8+ environments, 12+ camera setups")
+          PY
+      - name: Validate and render long-form MP4
+        timeout-minutes: 15
+        run: |
+          npx --yes hyperframes check build/longform
+          mkdir -p benchmark-output
+          START=$(date +%s)
+          npx --yes hyperframes render build/longform --fps 30 --quality draft --no-browser-gpu --output benchmark-output/nightmare-longform-4min.mp4
+          END=$(date +%s)
+          echo "render_seconds=$((END-START))" | tee benchmark-output/timing.txt
+          ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of json benchmark-output/nightmare-longform-4min.mp4 > benchmark-output/probe.json
+          python - <<'PY'
+          import json
+          p=json.load(open("benchmark-output/probe.json")); s=p["streams"][0]; d=float(p["format"]["duration"])
+          assert (s["width"],s["height"],s["r_frame_rate"]) == (720,1280,"30/1"),s
+          assert 239 <= d <= 241,d
+          print(f"PASS: {d:.2f}s, {s['width']}x{s['height']} at {s['r_frame_rate']}")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nightmare-factory-longform-prototype
+          path: |
+            build/longform/story.json
+            benchmark-output/
+          if-no-files-found: warn
+          retention-days: 7
