@@ -42,6 +42,9 @@ def setup_voice(tmp_path, language="en", status="approved"):
                     "model_path": str(model),
                     "model_card": str(card),
                     "commercial_status": status,
+                    "dataset_license": "CC0",
+                    "license_reviewed": True,
+                    "rights_reference_url": "https://example.com/rights",
                     "attribution": "",
                 },
                 "dialogue": {
