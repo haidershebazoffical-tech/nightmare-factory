@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from clipping_factory.discovery import VideoCandidate
+from clipping_factory.discovery import VideoCandidate, validate_candidate
 from clipping_factory.horror_story_director import build_screenplay, validate_screenplay
 from clipping_factory.voice_engine import synthesize_screenplay
 from clipping_factory.audio_sync import synchronize_voice
@@ -30,6 +30,7 @@ def run_episode_pipeline(
 ) -> dict[str, Any]:
     """Build and synthesize one complete 18-scene long-form episode."""
     candidate = VideoCandidate(**candidate_data)
+    validate_candidate(candidate)
     screenplay = build_screenplay(candidate, language, variation_seed=variation_seed)
     screenplay_errors = validate_screenplay(screenplay)
     if screenplay_errors:
