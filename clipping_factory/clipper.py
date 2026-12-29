@@ -22,17 +22,36 @@ def build_ffmpeg_command(source: str, output: str, start: float, end: float) -> 
     ]
 
 
+def _manifest_child(base: Path, value: str, field: str) -> Path:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be a non-empty relative path")
+    candidate = Path(value)
+    if candidate.is_absolute():
+        raise ValueError(f"{field} must stay inside the manifest directory")
+    resolved = (base / candidate).resolve()
+    try:
+        resolved.relative_to(base)
+    except ValueError as exc:
+        raise ValueError(f"{field} must stay inside the manifest directory") from exc
+    return resolved
+
+
 def create_clip(manifest_path: str, platform: str = "youtube_shorts") -> Path:
     manifest_file = Path(manifest_path).resolve()
     data = json.loads(manifest_file.read_text(encoding="utf-8"))
     validate_rights(data.get("rights", {}), platform)
-    source = (manifest_file.parent / data["source_file"]).resolve()
-    output = (manifest_file.parent / data.get("output_file", "clip-vertical.mp4")).resolve()
+    base = manifest_file.parent.resolve()
+    source = _manifest_child(base, data.get("source_file"), "source_file")
+    output = _manifest_child(base, data.get("output_file", "clip-vertical.mp4"), "output_file")
+    if source == output:
+        raise ValueError("Output file must not overwrite the source video")
     if not source.is_file():
         raise FileNotFoundError(f"Source video not found: {source}")
     output.parent.mkdir(parents=True, exist_ok=True)
     command = build_ffmpeg_command(str(source), str(output), float(data["start_seconds"]), float(data["end_seconds"]))
     subprocess.run(command, check=True)
+    if not output.is_file() or output.stat().st_size == 0:
+        raise RuntimeError("FFmpeg completed without producing a non-empty output file")
     return output
 
 
