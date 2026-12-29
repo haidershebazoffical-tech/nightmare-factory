@@ -24,6 +24,29 @@ class CinematicDirectorTests(unittest.TestCase):
         self.assertGreaterEqual(len({s["camera_motion"] for s in manifest["shots"]}), 4)
         self.assertEqual(3, sum(bool(s["narration"]) for s in manifest["shots"]))
 
+    def test_preserves_authored_scene_direction(self):
+        story = sample_story()
+        story["scenes"][0].update({
+            "character_action": "Daniel raises the receiver and recoils as his own voice answers.",
+            "camera": "low_medium",
+            "camera_motion": "slow_crane",
+            "emotion": "dread",
+            "environment_action": "The bedroom door opens one inch without a hand touching it.",
+            "lighting": "cold blue phone glow",
+            "sound_cues": ["phone ring", "breathing through receiver"],
+            "continuity_id": "bedroom-night-01",
+        })
+        manifest = build_cinematic_manifest(story)
+        first_scene_shots = [shot for shot in manifest["shots"] if shot["scene_id"] == 1]
+        self.assertTrue(all(shot["character_action"].startswith("Daniel raises the receiver") for shot in first_scene_shots))
+        self.assertEqual("low_medium", first_scene_shots[0]["camera"])
+        self.assertEqual("slow_crane", first_scene_shots[0]["camera_motion"])
+        self.assertEqual("dread", first_scene_shots[0]["emotion"])
+        self.assertEqual("cold blue phone glow", first_scene_shots[0]["lighting"])
+        self.assertEqual("bedroom-night-01", first_scene_shots[0]["continuity_id"])
+        self.assertEqual("phone ring", first_scene_shots[0]["sound_cue"])
+        self.assertEqual("breathing through receiver", first_scene_shots[1]["sound_cue"])
+
     def test_measured_voice_timing_is_authoritative(self):
         timings = {"1": {"start": 0.0, "end": 4.0}, "2": {"start": 4.0, "end": 7.0}, "3": {"start": 7.0, "end": 11.0}}
         manifest = build_cinematic_manifest(sample_story(), voice_timings=timings)
