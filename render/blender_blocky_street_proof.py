@@ -159,10 +159,19 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
     cube("Mara_fringe_left", (-0.19, -0.285, 0.51), (0.23, 0.08, 0.22), hair, head)
     cube("Mara_fringe_right", (0.08, -0.29, 0.52), (0.22, 0.08, 0.18), hair, head)
     # Face details sit on the camera-facing (-Y) plane.
+    brow_rigs = []
     for eye_index, x in enumerate((-0.15, 0.15)):
         cube("Mara_eye_white", (x, -0.302, 0.32), (0.085, 0.025, 0.09), white, head)
         cube("Mara_pupil", (x, -0.321, 0.32), (0.035, 0.018, 0.055), dark, head)
-        cube("Mara_brow", (x, -0.315, 0.42), (0.12, 0.025, 0.035), hair, head)
+        brow = cube(f"Mara_{eye_index}_brow", (x, -0.315, 0.42), (0.12, 0.025, 0.035), hair, head)
+        brow_rigs.append(brow)
+        # Fear expression: eyebrows lift, tighten, then settle.
+        for frame, angle, z in ((1, 0.0, 0.42), (int(fps * 2.0), -0.16, 0.46),
+                                (int(fps * 3.2), 0.10, 0.43), (end_frame, -0.08, 0.45)):
+            brow.rotation_euler[1] = angle if eye_index == 0 else -angle
+            brow.location.z = z
+            brow.keyframe_insert(data_path="rotation_euler", index=1, frame=frame)
+            brow.keyframe_insert(data_path="location", index=2, frame=frame)
         # Brief eyelid closures add readable fear/blink performance in close-up.
         eyelid = cube(f"Mara_{eye_index}_upper_eyelid", (x, -0.337, 0.365),
                       (0.095, 0.022, 0.018), skin, head)
@@ -432,6 +441,12 @@ def build_scene(fps, end_frame, audio_path=None):
     watcher_root.keyframe_insert(data_path="rotation_euler", index=2, frame=end_frame)
 
     make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent, audio_path)
+    # Mara notices the watcher, then turns back toward the viewer in alarm.
+    head_turn = bpy.data.objects.get("Mara_head_turn_pivot")
+    for frame, angle in ((1, 0.0), (int(fps * 2.0), 0.20),
+                         (int(fps * 3.0), 0.32), (end_frame, -0.06)):
+        head_turn.rotation_euler[2] = angle
+        head_turn.keyframe_insert(data_path="rotation_euler", index=2, frame=frame)
 
     # Low-key cinematic lighting.
     add_area("Cool moon key", (-4.5, -3.0, 7.5), (0, 1, 0.8), 900, (0.34, 0.48, 0.78), 7.0)
@@ -553,6 +568,15 @@ def main():
         if not lid_action or not any(curve.data_path == "scale" and curve.array_index == 2
                                      for curve in lid_action.fcurves):
             raise RuntimeError(f"Facial performance QA failed: eyelid {eye_index} has no blink animation")
+    for brow_index in (0, 1):
+        brow = bpy.data.objects.get(f"Mara_{brow_index}_brow")
+        brow_action = brow.animation_data.action if brow and brow.animation_data else None
+        if not brow_action or not any(curve.data_path == "rotation_euler" for curve in brow_action.fcurves):
+            raise RuntimeError(f"Facial performance QA failed: brow {brow_index} has no expression animation")
+    head_turn = bpy.data.objects.get("Mara_head_turn_pivot")
+    head_action = head_turn.animation_data.action if head_turn and head_turn.animation_data else None
+    if not head_action or not any(curve.data_path == "rotation_euler" for curve in head_action.fcurves):
+        raise RuntimeError("Character acting QA failed: protagonist head turn is missing")
     mouth_obj = bpy.data.objects.get("Mara_mouth")
     mouth_action = mouth_obj.animation_data.action if mouth_obj and mouth_obj.animation_data else None
     mouth_scale_curve = next(
