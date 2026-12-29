@@ -310,6 +310,24 @@ def build_scene(fps, end_frame, audio_path=None):
     # Fine rain catches the cool street lighting and adds foreground depth.
     add_rain(fps, end_frame)
 
+    # A restrained street-level haze separates foreground characters from distant facades.
+    haze_mat = bpy.data.materials.new("Thin blue alley haze")
+    haze_mat.use_nodes = True
+    haze_nodes = haze_mat.node_tree.nodes
+    haze_nodes.clear()
+    haze_out = haze_nodes.new("ShaderNodeOutputMaterial")
+    haze_volume = haze_nodes.new("ShaderNodeVolumePrincipled")
+    haze_volume.inputs["Color"].default_value = (0.20, 0.31, 0.48, 1.0)
+    haze_volume.inputs["Density"].default_value = 0.006
+    haze_volume.inputs["Anisotropy"].default_value = 0.25
+    haze_mat.node_tree.links.new(haze_volume.outputs["Volume"], haze_out.inputs["Volume"])
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, 5.0, 2.4))
+    haze = bpy.context.object
+    haze.name = "Thin atmospheric alley haze"
+    haze.dimensions = (8.2, 28.0, 4.8)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    haze.data.materials.append(haze_mat)
+
     # Repeating block-built facades, with a brighter target window on the right.
     for side in (-1, 1):
         for index, y in enumerate((2.5, 10.5, 18.5)):
@@ -629,6 +647,10 @@ def main():
     if (not mouth_scale_curve or len(mouth_values) < 2 or max(mouth_values) - min(mouth_values) < 0.35
             or not jaw_curve or len(jaw_values) < 2 or max(jaw_values) - min(jaw_values) < 0.10):
         raise RuntimeError("Lip-sync QA failed: visible mouth cavity and hinged jaw must both articulate with narration")
+    haze_check = bpy.data.objects.get("Thin atmospheric alley haze")
+    if not haze_check or not haze_check.data.materials:
+        raise RuntimeError("Atmospheric haze QA failed: alley volume is missing")
+
     camera_check = bpy.data.objects.get("Cinematic street camera")
     if not camera_check or not camera_check.data.dof.use_dof or not camera_check.data.dof.focus_object:
         raise RuntimeError("Depth-of-field QA failed: camera focus is not configured")
