@@ -203,7 +203,9 @@ def synthesize_screenplay(
             caption,
             "",
         ])
-        word_cues.extend(_word_estimates(caption, start, duration))
+        # Speaker labels are display metadata, not spoken words. Keep them out
+        # of word cues so ASR alignment compares only the actual utterance.
+        word_cues.extend(_word_estimates(item["text"], start, duration))
         manifest_segments.append({
             **item,
             "audio_file": str(audio_path.relative_to(target)),
