@@ -446,12 +446,12 @@ def build_scene(fps, end_frame, audio_path=None):
 
     # A distant blocky watcher gives the shot a clear horror beat without obscuring Mara.
     shadow_mat = material("Watcher silhouette", (0.006, 0.008, 0.014), 0.98)
-    watcher_root = empty("Watcher_root", (1.15, 2.2, 0.0))
-    watcher_root.scale = (0.45, 0.45, 0.45)
+    watcher_root = empty("Watcher_root", (1.25, 2.2, 0.0))
+    watcher_root.scale = (0.50, 0.50, 0.50)
     # Keep the watcher offset from Mara's silhouette and let it advance with her,
     # so it reads as a separate threat rather than a second head above her.
     watcher_root.keyframe_insert(data_path="location", frame=1)
-    watcher_root.location = (0.95, -0.7, 0.0)
+    watcher_root.location = (1.30, -1.4, 0.0)
     watcher_root.keyframe_insert(data_path="location", frame=end_frame)
     cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
     for wx in (-0.15, 0.15):
@@ -470,6 +470,14 @@ def build_scene(fps, end_frame, audio_path=None):
         arm = empty(f"Watcher_{side}_arm_pivot", (wx * 2.0, 0, 1.78), watcher_root)
         cube(f"Watcher {side} arm", (0, 0, -0.43), (0.22, 0.30, 0.95), shadow_mat, arm)
         animate_walk(arm, math.pi if side == "left" else 0, 0.10, fps, end_frame)
+        if side == "right":
+            # The watcher briefly reaches toward Mara as it closes the distance.
+            for frame, angle in (
+                (1, 0.0), (int(fps * 2.4), 0.05), (int(fps * 3.1), 0.48),
+                (int(fps * 4.1), 0.22), (end_frame, 0.0),
+            ):
+                arm.rotation_euler[0] = angle
+                arm.keyframe_insert(data_path="rotation_euler", index=0, frame=frame)
     # A slow, restrained head tilt makes the silhouette feel less mechanical.
     watcher_head = empty("Watcher_head_pivot", (0, -0.015, 2.18), watcher_root)
     cube("Watcher head", (0, 0, 0), (0.62, 0.55, 0.62), shadow_mat, watcher_head)
