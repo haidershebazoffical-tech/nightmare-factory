@@ -94,14 +94,14 @@ jobs:
               ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
               "-framerate", "12", "-start_number", "1",
               "-i", str(source / "frame_%04d.png"),
-              "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=540:960:flags=lanczos",
+              "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,tpad=stop_mode=clone:stop=3,trim=end_frame=144,setpts=N/(24*TB),scale=540:960:flags=lanczos",
               "-frames:v", "144", "-start_number", "1",
               str(target / "frame_%04d.png"),
           ]
           subprocess.run(command, check=True)
           count = len(list(target.glob("frame_*.png")))
           if count != 144:
-              raise RuntimeError(f"Expected 144 interpolated frames, got {count}")
+              raise RuntimeError(f"Expected 144 interpolated/padded frames, got {count}")
           print(f"FRAME_INTERPOLATION_PASS source=72@12fps output={count}@24fps 540x960")
           PY
 
@@ -209,7 +209,7 @@ jobs:
               "render_source_height": 640,
               "render_samples": 1,
               "render_fps": 12,
-              "frame_interpolation": "FFmpeg minterpolate motion-compensated to 24fps",
+              "frame_interpolation": "FFmpeg motion-compensated 12-to-24fps interpolation with 3-frame tail padding",
               "upscaled_to": "540x960",
               "video_codec": "H.264",
               "audio_codec": "AAC",
