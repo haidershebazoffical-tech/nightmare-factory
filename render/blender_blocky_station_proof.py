@@ -245,11 +245,13 @@ def build_scene(fps, end_frame):
     camera_data = bpy.data.cameras.new("Station cinematic camera")
     camera = bpy.data.objects.new("Station cinematic camera", camera_data)
     bpy.context.collection.objects.link(camera)
-    camera.location = (3.0, -13.8, 4.0)
+    # Place the camera on the wall-side of the platform, not behind a
+    # structural column. This keeps Mara visible while the rails remain in view.
+    camera.location = (-2.0, -13.8, 4.0)
     camera.keyframe_insert(data_path="location", frame=1)
-    camera.location = (3.0, -16.7, 4.0)
+    camera.location = (-2.0, -16.7, 4.0)
     camera.keyframe_insert(data_path="location", frame=end_frame)
-    camera_target = empty("Camera_tracking_target", (1.0, 1.0, 1.35))
+    camera_target = empty("Camera_tracking_target", (-0.2, 1.0, 1.35))
     camera_target.keyframe_insert(data_path="location", frame=1)
     camera_target.location.y = -1.9
     camera_target.keyframe_insert(data_path="location", frame=end_frame)
@@ -257,7 +259,7 @@ def build_scene(fps, end_frame):
     tracking.target = camera_target
     tracking.track_axis = "TRACK_NEGATIVE_Z"
     tracking.up_axis = "UP_Y"
-    camera.data.lens = 48
+    camera.data.lens = 42
     camera.data.dof.use_dof = False
     camera.data.dof.focus_object = bpy.data.objects.get("Mara_torso_jacket")
     camera.data.dof.aperture_fstop = 5.6
