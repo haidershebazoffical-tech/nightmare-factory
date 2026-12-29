@@ -417,7 +417,7 @@ def build_scene(fps, end_frame, audio_path=None):
     # A distant blocky watcher gives the shot a clear horror beat without obscuring Mara.
     shadow_mat = material("Watcher silhouette", (0.006, 0.008, 0.014), 0.98)
     watcher_root = empty("Watcher_root", (1.00, 2.2, 0.0))
-    watcher_root.scale = (0.52, 0.52, 0.52)
+    watcher_root.scale = (0.45, 0.45, 0.45)
     # Keep the watcher offset from Mara's silhouette and let it advance with her,
     # so it reads as a separate threat rather than a second head above her.
     watcher_root.keyframe_insert(data_path="location", frame=1)
@@ -638,18 +638,21 @@ def main():
             )
     print("FACE_FRAMING_QA_PASS: protagonist face remains readable in portrait composition", flush=True)
     # Keep the watcher visibly inside frame as a second readable story subject.
-    watcher_body = bpy.data.objects.get("Watcher torso")
+    watcher_meshes = [obj for obj in bpy.data.objects
+                      if obj.type == "MESH" and obj.name.startswith("Watcher")]
     for check_frame in (1, max(1, end_frame // 2), end_frame):
         scene.frame_set(check_frame)
         bpy.context.view_layer.update()
-        projected = [world_to_camera_view(scene, camera_check, watcher_body.matrix_world @ Vector(corner))
-                     for corner in watcher_body.bound_box]
+        projected = [
+            world_to_camera_view(scene, camera_check, obj.matrix_world @ Vector(corner))
+            for obj in watcher_meshes for corner in obj.bound_box
+        ]
         min_x, max_x = min(p.x for p in projected), max(p.x for p in projected)
         min_y, max_y = min(p.y for p in projected), max(p.y for p in projected)
         if min_x < 0.02 or max_x > 0.98 or min_y < 0.08 or max_y > 0.96:
             raise RuntimeError(
                 f"Watcher-framing QA failed at frame {check_frame}: "
-                f"bounds={min_x:.3f},{min_y:.3f} to {max_x:.3f},{max_y:.3f}"
+                f"full-character bounds={min_x:.3f},{min_y:.3f} to {max_x:.3f},{max_y:.3f}"
             )
         face_points = [world_to_camera_view(scene, camera_check, head_obj.matrix_world @ Vector(corner))
                        for corner in head_obj.bound_box]
