@@ -492,8 +492,8 @@ def build_scene(fps, end_frame, audio_path=None):
     add_area("Soft front fill", (0.0, -7.0, 4.5), (0, -3.0, 1.2), 1100, (0.52, 0.66, 0.92), 6.0)
     add_area("Rear rim", (0, 7.0, 5.5), (0, -1, 1.5), 650, (0.9, 0.22, 0.10), 4.0)
     # A narrow cold rim separates the watcher silhouette from the dark alley.
-    add_area("Watcher cold rim", (3.4, 1.8, 3.8), (0.95, -0.2, 1.25),
-             420, (0.22, 0.48, 0.95), 2.2)
+    watcher_rim = add_area("Watcher cold rim", (2.4, -1.35, 3.1), (0.95, -0.2, 1.25),
+                              1250, (0.16, 0.38, 1.0), 1.15)
 
     world = bpy.data.worlds.new("Blue midnight world")
     world.use_nodes = True
@@ -647,6 +647,10 @@ def main():
     if (not mouth_scale_curve or len(mouth_values) < 2 or max(mouth_values) - min(mouth_values) < 0.35
             or not jaw_curve or len(jaw_values) < 2 or max(jaw_values) - min(jaw_values) < 0.10):
         raise RuntimeError("Lip-sync QA failed: visible mouth cavity and hinged jaw must both articulate with narration")
+    watcher_rim_check = bpy.data.objects.get("Watcher cold rim")
+    if not watcher_rim_check or watcher_rim_check.data.energy < 1000:
+        raise RuntimeError("Watcher rim-light QA failed: blue separation light is missing or too weak")
+
     haze_check = bpy.data.objects.get("Thin atmospheric alley haze")
     if not haze_check or not haze_check.data.materials:
         raise RuntimeError("Atmospheric haze QA failed: alley volume is missing")
