@@ -18,10 +18,6 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: blender-blocky-shot-proof-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   render-blocky-shot:
     runs-on: ubuntu-latest
