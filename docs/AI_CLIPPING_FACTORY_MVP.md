@@ -98,3 +98,12 @@ Supported language settings: Italian (`it`), English (`en`), German (`de`), Hind
 `clipping_factory/original_brief.py` converts a discovered metadata candidate into a new story seed. It classifies broad horror motifs and produces an original multilingual concept brief for Italian, English, German, and Hindi. It carries an optional `Inspired by @handle` credit when creator metadata is available.
 
 The current generator selects one of seven independently authored story families from broad metadata motifs: forbidden rule, identity mystery, time anomaly, haunted place, creature threat, town secret, or psychological mystery. Each family has authored Italian, English, German, and Hindi seed text. This is deterministic template selection, not an LLM, not dynamic translation, and not a complete screenplay. Human review is still needed to ensure the new story is sufficiently distinct and that any attribution is accurate. The inspiration credit does not grant reuse rights.
+
+
+## Combinatorial story outline engine
+
+`clipping_factory/story_builder.py` adds a deterministic six-beat outline builder in Italian, English, German, and Hindi. It combines separately authored protagonist, location, clue, escalation, confrontation, and ending choices. The detected broad horror motif also selects a localized central rule (for example, a time loop removes memories, while a creature approaches only when unseen).
+
+A `variation_seed` lets the caller request reproducible alternate combinations without copying source dialogue, characters, scenes, or plot. The same source URL, motif, and seed produce the same outline; a different seed can produce another combination.
+
+This is a combinatorial template engine with authored text, **not** an LLM, not a fully written screenplay, not a translation model, and not a guarantee of literary quality. It does not generate final 3D assets, shot-level camera directions, dialogue timing, audio, or an MP4. Human review remains necessary before production.
