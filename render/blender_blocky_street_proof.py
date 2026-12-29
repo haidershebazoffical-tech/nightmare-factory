@@ -1,0 +1,330 @@
+"""Render a 6-second cinematic blocky-3D night-street proof with Blender."""
+import argparse
+import math
+import os
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Vector
+
+
+def args_after_separator():
+    values = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--seconds", type=float, default=6.0)
+    parser.add_argument("--width", type=int, default=540)
+    parser.add_argument("--height", type=int, default=960)
+    parser.add_argument("--fps", type=int, default=24)
+    return parser.parse_args(values)
+
+
+def material(name, color, roughness=0.75, metallic=0.0, emission=None):
+    mat = bpy.data.materials.new(name)
+    mat.diffuse_color = (*color, 1.0)
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    if emission is not None:
+        bsdf.inputs["Emission Color"].default_value = (*color, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = emission
+    return mat
+
+
+def emission_material(name, color, strength=0.0):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    nodes.clear()
+    out = nodes.new("ShaderNodeOutputMaterial")
+    emit = nodes.new("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = (*color, 1.0)
+    emit.inputs["Strength"].default_value = strength
+    mat.node_tree.links.new(emit.outputs["Emission"], out.inputs["Surface"])
+    return mat, emit
+
+
+def cube(name, location, dimensions, mat, parent=None, bevel=0.0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=location)
+    obj = bpy.context.object
+    obj.name = name
+    obj.dimensions = dimensions
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    if mat:
+        obj.data.materials.append(mat)
+    if parent:
+        obj.parent = parent
+    if bevel:
+        mod = obj.modifiers.new("Small manufactured edges", "BEVEL")
+        mod.width = bevel
+        mod.segments = 2
+        obj.modifiers.new("Weighted corner normals", "WEIGHTED_NORMAL")
+    return obj
+
+
+def empty(name, location=(0, 0, 0), parent=None):
+    obj = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(obj)
+    obj.location = location
+    if parent:
+        obj.parent = parent
+    return obj
+
+
+def animate_walk(pivot, phase, amplitude, fps, end_frame, axis="X"):
+    data_path = "rotation_euler"
+    idx = 0 if axis == "X" else 1
+    for frame in range(1, end_frame + 1, 6):
+        angle = math.sin((frame / fps) * math.tau * 1.25 + phase) * amplitude
+        pivot.rotation_euler[idx] = angle
+        pivot.keyframe_insert(data_path=data_path, index=idx, frame=frame)
+    if pivot.animation_data and pivot.animation_data.action:
+        for fc in pivot.animation_data.action.fcurves:
+            for key in fc.keyframe_points:
+                key.interpolation = "LINEAR"
+            fc.modifiers.new("CYCLES")
+
+
+def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent):
+    root = empty("Mara_character_root", (0, -4.5, 0))
+    cube("Mara_torso_jacket", (0, 0, 1.38), (0.72, 0.42, 0.92), jacket, root, 0.055)
+    cube("Mara_scarf", (0, -0.235, 1.73), (0.48, 0.055, 0.13), accent, root, 0.018)
+    cube("Mara_neck", (0, 0, 1.93), (0.22, 0.22, 0.18), skin, root)
+    cube("Mara_head", (0, -0.015, 2.23), (0.62, 0.56, 0.62), skin, root, 0.025)
+    cube("Mara_hair_cap", (0, 0.015, 2.55), (0.67, 0.61, 0.18), hair, root, 0.025)
+    cube("Mara_hair_back", (0, 0.235, 2.35), (0.59, 0.16, 0.49), hair, root)
+    cube("Mara_fringe_left", (-0.19, -0.285, 2.47), (0.23, 0.08, 0.22), hair, root)
+    cube("Mara_fringe_right", (0.08, -0.29, 2.48), (0.22, 0.08, 0.18), hair, root)
+    # Face details sit on the camera-facing (-Y) plane.
+    for x in (-0.15, 0.15):
+        cube("Mara_eye_white", (x, -0.302, 2.28), (0.085, 0.025, 0.09), white, root)
+        cube("Mara_pupil", (x, -0.321, 2.28), (0.035, 0.018, 0.055), dark, root)
+        cube("Mara_brow", (x, -0.315, 2.38), (0.12, 0.025, 0.035), hair, root)
+    cube("Mara_mouth", (0, -0.307, 2.11), (0.11, 0.025, 0.025), dark, root)
+    # Backpack, visible behind the torso.
+    cube("Mara_backpack", (0, 0.29, 1.45), (0.48, 0.22, 0.63), dark, root, 0.04)
+
+    # Hinged limbs make the walk readable rather than sliding a single block.
+    for side, x in (("left", -0.22), ("right", 0.22)):
+        leg_pivot = empty(f"Mara_{side}_leg_pivot", (x, 0, 0.98), root)
+        cube(f"Mara_{side}_jeans", (0, 0, -0.38), (0.27, 0.34, 0.78), jeans, leg_pivot, 0.025)
+        cube(f"Mara_{side}_shoe", (0, -0.09, -0.78), (0.30, 0.48, 0.16), shoe, leg_pivot, 0.025)
+        animate_walk(leg_pivot, 0 if side == "left" else math.pi, 0.42, fps, end_frame)
+
+        arm_pivot = empty(f"Mara_{side}_arm_pivot", (x * 2.0, 0, 1.76), root)
+        cube(f"Mara_{side}_sleeve", (0, 0, -0.31), (0.25, 0.34, 0.67), jacket, arm_pivot, 0.035)
+        cube(f"Mara_{side}_hand", (0, -0.015, -0.69), (0.20, 0.25, 0.17), skin, arm_pivot, 0.025)
+        animate_walk(arm_pivot, math.pi if side == "left" else 0, 0.30, fps, end_frame)
+
+    # A subtle head turn when the window illuminates.
+    head = empty("Mara_head_turn_pivot", (0, 0, 1.96), root)
+    # Reparent head and hair/face pieces while preserving their transforms.
+    for name in ("Mara_head", "Mara_hair_cap", "Mara_hair_back", "Mara_fringe_left",
+                 "Mara_fringe_right", "Mara_eye_white", "Mara_pupil", "Mara_brow", "Mara_mouth"):
+        obj = bpy.data.objects.get(name)
+        if obj:
+            world = obj.matrix_world.copy()
+            obj.parent = head
+            obj.matrix_world = world
+    head.rotation_euler[2] = 0
+    head.keyframe_insert(data_path="rotation_euler", index=2, frame=int(fps * 2.5))
+    head.rotation_euler[2] = 0.32
+    head.keyframe_insert(data_path="rotation_euler", index=2, frame=int(fps * 3.8))
+    head.rotation_euler[2] = 0.32
+    head.keyframe_insert(data_path="rotation_euler", index=2, frame=end_frame)
+    root.location.y = -4.5
+    root.keyframe_insert(data_path="location", frame=1)
+    root.location.y = -1.6
+    root.keyframe_insert(data_path="location", frame=end_frame)
+    return root
+
+
+def point_at(obj, target):
+    obj.rotation_euler = (Vector(target) - obj.location).to_track_quat("-Z", "Y").to_euler()
+
+
+def add_area(name, location, target, energy, color, size):
+    data = bpy.data.lights.new(name, "AREA")
+    data.energy = energy
+    data.color = color
+    data.shape = "DISK"
+    data.size = size
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(obj)
+    obj.location = location
+    point_at(obj, target)
+    return obj
+
+
+def build_scene(fps, end_frame):
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.delete(use_global=False)
+    for datablocks in (bpy.data.materials, bpy.data.cameras, bpy.data.lights, bpy.data.curves):
+        for block in list(datablocks):
+            if block.users == 0:
+                datablocks.remove(block)
+
+    asphalt = material("Wet midnight asphalt", (0.018, 0.027, 0.045), 0.24, 0.22)
+    sidewalk = material("Concrete sidewalks", (0.12, 0.15, 0.19), 0.88)
+    building_a = material("Blue grey brick", (0.055, 0.085, 0.13), 0.92)
+    building_b = material("Shadowed brick", (0.035, 0.045, 0.075), 0.92)
+    trim = material("Window trim", (0.10, 0.13, 0.18), 0.72)
+    lamp_mat = material("Streetlamp metal", (0.045, 0.06, 0.08), 0.38, 0.75)
+    jacket = material("Mara deep teal jacket", (0.035, 0.20, 0.24), 0.78)
+    skin = material("Warm skin", (0.62, 0.37, 0.23), 0.78)
+    hair = material("Dark brown hair", (0.035, 0.022, 0.018), 0.9)
+    jeans = material("Blue denim", (0.035, 0.075, 0.20), 0.86)
+    shoe = material("Black sneakers", (0.012, 0.016, 0.024), 0.52)
+    white = material("Eye whites", (0.82, 0.84, 0.78), 0.35)
+    dark = material("Face details and bag", (0.008, 0.012, 0.02), 0.45)
+    accent = material("Muted red scarf", (0.42, 0.055, 0.055), 0.8)
+    window_off = material("Dark glass", (0.008, 0.016, 0.028), 0.25, 0.12)
+    window_on, window_emit = emission_material("Window that wakes up", (1.0, 0.46, 0.12), 0.0)
+
+    cube("Road", (0, 3, -0.18), (7.5, 38, 0.35), asphalt)
+    cube("Left sidewalk", (-4.35, 3, -0.12), (1.2, 38, 0.28), sidewalk)
+    cube("Right sidewalk", (4.35, 3, -0.12), (1.2, 38, 0.28), sidewalk)
+    # Dashed centre markings recede toward the vanishing point.
+    for y in range(-10, 23, 5):
+        cube("Road centre dash", (0, y, 0.006), (0.075, 2.1, 0.012), trim)
+
+    # Repeating block-built facades, with a brighter target window on the right.
+    for side in (-1, 1):
+        for index, y in enumerate((2.5, 10.5, 18.5)):
+            height = 6.0 + (index % 2) * 1.2
+            x = side * 5.55
+            facade = building_a if (index + (side == 1)) % 2 == 0 else building_b
+            cube("Townhouse facade", (x, y, height / 2), (4.0, 7.5, height), facade, bevel=0.035)
+            front_y = y - 3.78
+            for floor in range(2):
+                z = 2.0 + floor * 2.25
+                for window_index in range(2):
+                    wx = x + (window_index - 0.5) * 1.55
+                    is_target = side == 1 and index == 0 and floor == 1 and window_index == 0
+                    pane = cube("Target lit window" if is_target else "Dark townhouse window",
+                                (wx, front_y - 0.025, z), (0.82, 0.055, 1.0),
+                                window_on if is_target else window_off, bevel=0.025)
+                    if is_target:
+                        window_emit.inputs["Strength"].default_value = 0.0
+                        window_emit.inputs["Strength"].keyframe_insert("default_value", frame=1)
+                        window_emit.inputs["Strength"].default_value = 4.0
+                        window_emit.inputs["Strength"].keyframe_insert("default_value", frame=int(fps * 2.4))
+                        window_emit.inputs["Strength"].default_value = 4.0
+                        window_emit.inputs["Strength"].keyframe_insert("default_value", frame=end_frame)
+                        # Warm spill from the window into the street.
+                        ld = bpy.data.lights.new("Window warm spill", "AREA")
+                        ld.energy = 180
+                        ld.color = (1.0, 0.28, 0.08)
+                        ld.shape = "RECTANGLE"
+                        ld.size = 2.0
+                        lo = bpy.data.objects.new("Window warm spill", ld)
+                        bpy.context.collection.objects.link(lo)
+                        lo.location = (wx, front_y - 0.5, z)
+                        point_at(lo, (0, -1, 1.0))
+            cube("Building cornice", (x, y - 3.84, height), (4.1, 0.16, 0.16), trim)
+
+    # Streetlights with warm pools, offset on alternating sides.
+    for idx, y in enumerate((-1.0, 6.0, 13.0)):
+        x = -3.55 if idx % 2 == 0 else 3.55
+        cube("Streetlamp pole", (x, y, 2.45), (0.10, 0.10, 4.9), lamp_mat)
+        cube("Streetlamp arm", (x + (0.55 if x < 0 else -0.55), y, 4.8),
+             (1.1, 0.10, 0.10), lamp_mat)
+        ld = bpy.data.lights.new("Warm streetlamp", "AREA")
+        ld.energy = 95
+        ld.color = (1.0, 0.56, 0.30)
+        ld.shape = "DISK"
+        ld.size = 2.2
+        lo = bpy.data.objects.new("Warm streetlamp glow", ld)
+        bpy.context.collection.objects.link(lo)
+        lo.location = (x + (0.85 if x < 0 else -0.85), y, 4.65)
+        point_at(lo, (0, y, 0))
+
+    # Wet reflections: restrained low-profile glossy strips.
+    for y in (-2.0, 3.5, 8.5):
+        cube("Wet road reflection", (1.0, y, 0.012), (1.6, 0.32, 0.018),
+             material(f"Reflection {y}", (0.09, 0.13, 0.19), 0.12, 0.38))
+
+    make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent)
+
+    # Low-key cinematic lighting.
+    add_area("Cool moon key", (-4.5, -3.0, 7.5), (0, 1, 0.8), 900, (0.34, 0.48, 0.78), 7.0)
+    add_area("Soft front fill", (2.5, -7.0, 4.5), (0, -1, 1.2), 320, (0.42, 0.56, 0.82), 5.0)
+    add_area("Rear rim", (0, 7.0, 5.5), (0, -1, 1.5), 650, (0.9, 0.22, 0.10), 4.0)
+
+    world = bpy.data.worlds.new("Blue midnight world")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.006, 0.012, 0.026, 1)
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.18
+    bpy.context.scene.world = world
+
+    camera_data = bpy.data.cameras.new("Cinematic street camera")
+    camera = bpy.data.objects.new("Cinematic street camera", camera_data)
+    bpy.context.collection.objects.link(camera)
+    camera.location = (0.0, -13.8, 3.5)
+    point_at(camera, (0.0, 1.0, 1.25))
+    camera.data.lens = 48
+    camera.keyframe_insert(data_path="location", frame=1)
+    camera.location.y = -11.9
+    camera.location.z = 3.1
+    camera.keyframe_insert(data_path="location", frame=end_frame)
+    camera.data.dof.use_dof = True
+    camera.data.dof.focus_object = bpy.data.objects.get("Mara_torso_jacket")
+    camera.data.dof.aperture_fstop = 5.6
+    bpy.context.scene.camera = camera
+
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.eevee.taa_render_samples = 16
+    scene.render.resolution_x = 540
+    scene.render.resolution_y = 960
+    scene.render.resolution_percentage = 100
+    scene.render.fps = fps
+    scene.frame_start = 1
+    scene.frame_end = end_frame
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.render.film_transparent = False
+    scene.view_settings.view_transform = "AgX"
+    scene.render.image_settings.compression = 20
+    scene.render.use_file_extension = True
+    scene.camera.data.lens = 48
+    scene.render.filepath = "//frames/frame_"
+    # Filmic contrast and subtle bloom via compositor glare.
+    scene.use_nodes = True
+    tree = scene.node_tree
+    tree.nodes.clear()
+    rl = tree.nodes.new("CompositorNodeRLayers")
+    glare = tree.nodes.new("CompositorNodeGlare")
+    glare.glare_type = "FOG_GLOW"
+    glare.threshold = 1.8
+    glare.quality = "MEDIUM"
+    comp = tree.nodes.new("CompositorNodeComposite")
+    tree.links.new(rl.outputs["Image"], glare.inputs["Image"])
+    tree.links.new(glare.outputs["Image"], comp.inputs["Image"])
+    return scene
+
+
+def main():
+    args = args_after_separator()
+    output = Path(args.output).resolve()
+    frames_dir = output / "frames"
+    frames_dir.mkdir(parents=True, exist_ok=True)
+    end_frame = int(round(args.seconds * args.fps))
+    scene = build_scene(args.fps, end_frame)
+    scene.render.resolution_x = args.width
+    scene.render.resolution_y = args.height
+    scene.render.filepath = str(frames_dir / "frame_")
+    for frame in range(1, end_frame + 1):
+        scene.frame_set(frame)
+        scene.render.filepath = str(frames_dir / f"frame_{frame:04d}.png")
+        bpy.ops.render.render(write_still=True)
+        if frame % 24 == 0:
+            print(f"RENDER_PROGRESS {frame}/{end_frame}", flush=True)
+    print(f"BLENDER_RENDER_COMPLETE frames={end_frame} output={frames_dir}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
