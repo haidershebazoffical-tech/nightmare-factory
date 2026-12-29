@@ -90,32 +90,32 @@ def animate_walk(pivot, phase, amplitude, fps, end_frame, axis="X"):
 def add_rain(fps, end_frame):
     """Create dense, looping rain layers with distinct depth and fall speeds."""
     random.seed(4102)
-    rain_mat, _ = emission_material("Cool rain streaks", (0.34, 0.49, 0.66), 0.58)
+    rain_mat, _ = emission_material("Cool rain streaks", (0.48, 0.62, 0.82), 0.95)
     # A short repeating fall cycle keeps rain moving throughout the entire shot.
     cycle_end = max(3, int(round(fps * 0.72)))
-    for index in range(112):
+    for index in range(210):
         layer = index % 3
         if layer == 0:  # distant rain: fine and low contrast
             x = random.uniform(-4.2, 4.2)
             y = random.uniform(-1.0, 18.0)
             z = random.uniform(3.0, 9.0)
-            length = random.uniform(0.16, 0.28)
+            length = random.uniform(0.20, 0.34)
             fall = random.uniform(4.0, 5.5)
-            width = 0.009
+            width = 0.011
         elif layer == 1:  # mid-ground rain
             x = random.uniform(-3.5, 3.5)
             y = random.uniform(-5.0, 10.0)
             z = random.uniform(1.5, 7.0)
-            length = random.uniform(0.24, 0.42)
+            length = random.uniform(0.30, 0.52)
             fall = random.uniform(5.0, 6.8)
-            width = 0.013
+            width = 0.016
         else:  # near-camera streaks: longer, brighter and more visible
             x = random.uniform(-2.8, 2.8)
             y = random.uniform(-10.0, -4.0)
             z = random.uniform(1.0, 7.5)
-            length = random.uniform(0.34, 0.58)
+            length = random.uniform(0.42, 0.72)
             fall = random.uniform(6.0, 8.0)
-            width = 0.018
+            width = 0.022
         streak = cube(
             f"Rain streak {index:03d}",
             (x, y, z),
