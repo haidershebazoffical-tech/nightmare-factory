@@ -88,17 +88,19 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
     cube("Mara_torso_jacket", (0, 0, 1.38), (0.72, 0.42, 0.92), jacket, root, 0.055)
     cube("Mara_scarf", (0, -0.235, 1.73), (0.48, 0.055, 0.13), accent, root, 0.018)
     cube("Mara_neck", (0, 0, 1.93), (0.22, 0.22, 0.18), skin, root)
-    cube("Mara_head", (0, -0.015, 2.23), (0.62, 0.56, 0.62), skin, root, 0.025)
-    cube("Mara_hair_cap", (0, 0.015, 2.55), (0.67, 0.61, 0.18), hair, root, 0.025)
-    cube("Mara_hair_back", (0, 0.235, 2.35), (0.59, 0.16, 0.49), hair, root)
-    cube("Mara_fringe_left", (-0.19, -0.285, 2.47), (0.23, 0.08, 0.22), hair, root)
-    cube("Mara_fringe_right", (0.08, -0.29, 2.48), (0.22, 0.08, 0.18), hair, root)
+    # Build the head directly under its pivot; no post-parenting transform offsets.
+    head = empty("Mara_head_turn_pivot", (0, 0, 1.96), root)
+    cube("Mara_head", (0, -0.015, 0.27), (0.62, 0.56, 0.62), skin, head, 0.025)
+    cube("Mara_hair_cap", (0, 0.015, 0.59), (0.67, 0.61, 0.18), hair, head, 0.025)
+    cube("Mara_hair_back", (0, 0.235, 0.39), (0.59, 0.16, 0.49), hair, head)
+    cube("Mara_fringe_left", (-0.19, -0.285, 0.51), (0.23, 0.08, 0.22), hair, head)
+    cube("Mara_fringe_right", (0.08, -0.29, 0.52), (0.22, 0.08, 0.18), hair, head)
     # Face details sit on the camera-facing (-Y) plane.
     for x in (-0.15, 0.15):
-        cube("Mara_eye_white", (x, -0.302, 2.28), (0.085, 0.025, 0.09), white, root)
-        cube("Mara_pupil", (x, -0.321, 2.28), (0.035, 0.018, 0.055), dark, root)
-        cube("Mara_brow", (x, -0.315, 2.38), (0.12, 0.025, 0.035), hair, root)
-    cube("Mara_mouth", (0, -0.307, 2.11), (0.11, 0.025, 0.025), dark, root)
+        cube("Mara_eye_white", (x, -0.302, 0.32), (0.085, 0.025, 0.09), white, head)
+        cube("Mara_pupil", (x, -0.321, 0.32), (0.035, 0.018, 0.055), dark, head)
+        cube("Mara_brow", (x, -0.315, 0.42), (0.12, 0.025, 0.035), hair, head)
+    cube("Mara_mouth", (0, -0.307, 0.15), (0.11, 0.025, 0.025), dark, head)
     # Backpack, visible behind the torso.
     cube("Mara_backpack", (0, 0.29, 1.45), (0.48, 0.22, 0.63), dark, root, 0.04)
 
@@ -115,15 +117,6 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
         animate_walk(arm_pivot, math.pi if side == "left" else 0, 0.30, fps, end_frame)
 
     # A subtle head turn when the window illuminates.
-    head = empty("Mara_head_turn_pivot", (0, 0, 1.96), root)
-    # Reparent head and hair/face pieces while preserving their transforms.
-    head_parts = ("Mara_head", "Mara_hair_", "Mara_fringe_", "Mara_eye_",
-                  "Mara_pupil", "Mara_brow", "Mara_mouth")
-    for obj in list(bpy.data.objects):
-        if obj is not head and obj.name.startswith(head_parts):
-            world = obj.matrix_world.copy()
-            obj.parent = head
-            obj.matrix_world = world
     head.rotation_euler[2] = 0
     head.keyframe_insert(data_path="rotation_euler", index=2, frame=int(fps * 2.5))
     head.rotation_euler[2] = 0.32
@@ -162,7 +155,7 @@ def build_scene(fps, end_frame):
             if block.users == 0:
                 datablocks.remove(block)
 
-    asphalt = material("Wet midnight asphalt", (0.018, 0.027, 0.045), 0.24, 0.22)
+    asphalt = material("Wet midnight asphalt", (0.018, 0.027, 0.045), 0.48, 0.05)
     sidewalk = material("Concrete sidewalks", (0.12, 0.15, 0.19), 0.88)
     building_a = material("Blue grey brick", (0.055, 0.085, 0.13), 0.92)
     building_b = material("Shadowed brick", (0.035, 0.045, 0.075), 0.92)
@@ -190,14 +183,16 @@ def build_scene(fps, end_frame):
     for side in (-1, 1):
         for index, y in enumerate((2.5, 10.5, 18.5)):
             height = 6.0 + (index % 2) * 1.2
-            x = side * 5.55
+            x = side * 4.95
             facade = building_a if (index + (side == 1)) % 2 == 0 else building_b
             cube("Townhouse facade", (x, y, height / 2), (4.0, 7.5, height), facade, bevel=0.035)
             front_y = y - 3.78
             for floor in range(2):
                 z = 2.0 + floor * 2.25
                 for window_index in range(2):
-                    wx = x + (window_index - 0.5) * 1.55
+                    wx = x + (window_index - 0.5) * 1.25
+                    if is_target:
+                        wx = 3.85
                     is_target = side == 1 and index == 0 and floor == 1 and window_index == 0
                     pane = cube("Target lit window" if is_target else "Dark townhouse window",
                                 (wx, front_y - 0.025, z), (0.82, 0.055, 1.0),
@@ -247,7 +242,7 @@ def build_scene(fps, end_frame):
 
     # Low-key cinematic lighting.
     add_area("Cool moon key", (-4.5, -3.0, 7.5), (0, 1, 0.8), 900, (0.34, 0.48, 0.78), 7.0)
-    add_area("Soft front fill", (2.5, -7.0, 4.5), (0, -1, 1.2), 320, (0.42, 0.56, 0.82), 5.0)
+    add_area("Soft front fill", (0.0, -7.0, 4.5), (0, -3.0, 1.2), 850, (0.52, 0.66, 0.92), 6.0)
     add_area("Rear rim", (0, 7.0, 5.5), (0, -1, 1.5), 650, (0.9, 0.22, 0.10), 4.0)
 
     world = bpy.data.worlds.new("Blue midnight world")
