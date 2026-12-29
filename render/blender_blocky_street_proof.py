@@ -324,7 +324,8 @@ def build_scene(fps, end_frame, audio_path=None):
                     wx = x + (window_index - 0.5) * 1.25
                     is_target = side == 1 and index == 0 and floor == 1 and window_index == 0
                     if is_target:
-                        wx = 3.85
+                        # Pull the waking window toward the road so it reads in the portrait camera.
+                        wx = 3.0
                     pane = cube("Target lit window" if is_target else "Dark townhouse window",
                                 (wx, front_y - 0.045, z), (1.02, 0.075, 1.18),
                                 window_on if is_target else window_off, bevel=0.025)
