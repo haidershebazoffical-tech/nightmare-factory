@@ -57,3 +57,16 @@ This is an audio pilot, not a finished video:
 ## Cost and safety boundaries
 
 No paid TTS API, hosted render provider, GPU service, or subscription is added. GitHub Actions uses standard CPU runners and remains subject to free-plan quotas, execution limits, and model download availability. The source clip is not downloaded or reused. No publishing is performed. Work remains on `experiment/full-episode-audio-pipeline-v1`; `main` is untouched.
+
+## Verified full-length English audio pilot
+
+GitHub Actions run [#63](https://github.com/haidershebazoffical-tech/nightmare-factory/actions/runs/52444064559) completed successfully:
+- Regression suite: 91 tests passed.
+- Real CPU-only TTS: 18 scenes and 36 utterance WAVs.
+- Continuous master audio: 241.305 seconds (4:01.305), mono 24 kHz PCM.
+- Faster-Whisper tiny accepted word timestamps with transcript similarity 0.9048.
+- 659 word cues and 36 sentence/dialogue subtitle cues.
+- Source footage was not downloaded or reused.
+- Artifact: `nightmare-factory-full-episode-audio-pilot`, 15.6 MB, retained for seven days.
+
+This is a full-length audio episode with its screenplay and scene visual directions. It is not yet a video: no 3D frames, animation, music/SFX mix, or MP4 were generated.
