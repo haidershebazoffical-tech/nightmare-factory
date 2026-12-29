@@ -140,6 +140,39 @@ def test_hindi_asr_timings_map_back_to_devanagari_words():
     assert mapped[-1]["end"] > recognized[-2]["end"]
 
 
+
+def test_hindi_mapping_rejects_long_asr_spans_and_prevents_overlapping_cues():
+    from clipping_factory.audio_sync import _map_hindi_word_cues
+
+    expected_words = "गलियारा खाली है मुझे दरवाज़े के पीछे कुछ सुनाई दिया यहीं रुको".split()
+    starts = [0.0, 0.843, 1.325, 1.686, 2.168, 3.011, 3.252, 3.734, 4.095, 4.698, 5.52, 6.287]
+    ends = [0.843, 1.325, 1.686, 2.168, 3.011, 3.252, 3.734, 4.095, 4.698, 5.3, 6.287, 7.245]
+    expected = [
+        {"word": word, "start": starts[i], "end": ends[i], "timing_source": "estimated"}
+        for i, word in enumerate(expected_words)
+    ]
+    raw = [
+        ("Galiara", 0.0, 1.2), ("Kali", 1.2, 1.54), ("hai", 1.54, 2.06),
+        ("muji", 2.22, 2.58), ("dharwaze", 2.58, 3.2), ("ke", 3.2, 3.4),
+        ("piche", 3.4, 3.78), ("kuch", 3.78, 4.16), ("sonai", 4.16, 4.52),
+        ("dhiya", 4.52, 6.6), ("Jahi", 6.21, 6.67), ("ru", 6.6, 6.78),
+        ("kova", 6.78, 6.92),
+    ]
+    recognized = [
+        {"word": word, "start": start, "end": end, "probability": 0.35}
+        for word, start, end in raw
+    ]
+
+    mapped = _map_hindi_word_cues(expected, recognized)
+
+    assert mapped is not None
+    assert mapped[9]["timing_source"].startswith("estimated_proportional")
+    assert all(
+        mapped[i]["end"] <= mapped[i + 1]["start"]
+        for i in range(len(mapped) - 1)
+    )
+
+
 def test_skip_word_alignment_uses_estimates(monkeypatch, tmp_path):
     manifest = make_voice_manifest(tmp_path / "voice")
     fake_ffmpeg(monkeypatch, seconds=3.2)
