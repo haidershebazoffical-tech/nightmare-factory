@@ -62,6 +62,19 @@ class VisualJobAdapterTests(unittest.TestCase):
         self.assertEqual("vertical_9_16", job["format"])
         self.assertEqual("9:16", job["render_target"]["aspect_ratio"])
 
+    def test_fills_measured_tts_silence_with_scene_holds(self):
+        episode = sample_episode()
+        episode["scenes"][0]["measured_end"] = 119.78
+        episode["scenes"][1]["measured_start"] = 120.0
+        episode["scenes"][1]["measured_end"] = 239.78
+        job = build_visual_job(episode)
+        first_scene = [shot for shot in job["shots"] if shot["scene_id"] == 1]
+        second_scene = [shot for shot in job["shots"] if shot["scene_id"] == 2]
+        self.assertEqual(120.0, first_scene[-1]["end"])
+        self.assertEqual(120.0, second_scene[0]["start"])
+        self.assertEqual(240.0, second_scene[-1]["end"])
+        self.assertEqual([], validate_visual_job(job))
+
     def test_requires_measured_scene_timing(self):
         episode = sample_episode()
         del episode["scenes"][0]["measured_start"]
