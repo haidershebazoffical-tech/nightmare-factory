@@ -15,9 +15,9 @@ def test_inspired_by_omits_unknown_source():
 
 
 def test_inspired_by_does_not_duplicate_credit():
-    original = "A horror story.\\n\\nInspired by @creator"
+    original = "A horror story.\n\nInspired by @creator"
     assert add_inspired_by(original, handle="creator") == original
 
 
 def test_inspired_by_appends_credit_to_description():
-    assert add_inspired_by("A horror story.", handle="creator") == "A horror story.\\n\\nInspired by @creator"
+    assert add_inspired_by("A horror story.", handle="creator") == "A horror story.\n\nInspired by @creator"
