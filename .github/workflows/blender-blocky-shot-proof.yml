@@ -1,5 +1,5 @@
 name: Blender Blocky 3D Shot Proof
-# Re-run the experimental render when the rain pass changes.
+# Experimental renderer visual proof: queue every isolated branch run.
 
 on:
   push:
