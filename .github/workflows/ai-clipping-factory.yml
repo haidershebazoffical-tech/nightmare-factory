@@ -9,6 +9,7 @@ on:
       - experiment/ai-clipping-factory-integration
       - experiment/ai-clipping-factory-story-engine
       - experiment/ai-clipping-factory-story-engine-ml
+      - experiment/horror-story-director-v1
     paths:
       - 'clipping_factory/**'
       - 'tests/**'
@@ -52,3 +53,4 @@ jobs:
           tests/test_youtube_search.py
           tests/test_original_brief.py
           tests/test_story_builder.py
+          tests/test_horror_story_director.py
