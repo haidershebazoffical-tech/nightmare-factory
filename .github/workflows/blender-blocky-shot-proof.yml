@@ -42,7 +42,8 @@ jobs:
           base="https://download.blender.org/release/Blender4.5"
           curl --fail --location --retry 3 "$base/blender-4.5.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
           curl --fail --location --retry 3 "$base/blender-4.5.3.sha256" -o /tmp/blender.sha256
-          grep "blender-4.5.3-linux-x64.tar.xz" /tmp/blender.sha256 | sha256sum --check -
+          actual="$(sha256sum /tmp/blender.tar.xz | cut -d " " -f 1)"
+          grep --ignore-case --fixed-strings "$actual" /tmp/blender.sha256
           tar -xf /tmp/blender.tar.xz -C /opt/blender-dist --strip-components=1
           /opt/blender-dist/blender --version | head -n 2
 
