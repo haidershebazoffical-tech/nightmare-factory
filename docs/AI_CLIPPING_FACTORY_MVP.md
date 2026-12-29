@@ -15,7 +15,8 @@ An isolated, zero-cost experiment for producing vertical clips from creator foot
 
 ## Current limitations
 
-- This MVP does not yet search the web, contact creators, authenticate platform accounts, generate subtitles, or publish.
+- This MVP does not yet search TikTok or Instagram through live authorized APIs, contact creators, authenticate publishing accounts, generate subtitles, or publish.
+- The YouTube adapter searches public metadata only and requires a user-provided API key; its live API path has not yet been verified.
 - It does not decide whether a license is legally sufficient; it enforces recorded operational conditions only.
 - YouTube/TikTok/Instagram monetization and reused-content rules are separate from copyright permission and must be checked independently.
 - The example manifest is deliberately `pending` and cannot be processed until replaced with verified, valid permission metadata.
@@ -31,7 +32,13 @@ python -m clipping_factory.clipper clipping_factory/example_manifest.json --plat
 
 The example command is expected to stop at the rights gate until valid permission is recorded. Source and output paths must remain inside the manifest directory; the clipper refuses path traversal and refuses to overwrite the source. It checks that FFmpeg produced a non-empty output file.
 
-## Verification status\n\nThe isolated CI suite includes tests for all seven story-family selections and four locale payloads. Clipper execution is tested with a mocked FFmpeg process, including output-file validation and path traversal rejection. This does not yet prove that a real FFmpeg binary can render a real MP4; that requires a separate integration test with an actual licensed sample file and FFmpeg installed.\n\n## Cost and safety rules
+## Verification status
+
+The isolated CI suite tests all seven story-family selections and four locale payloads. Unit tests cover the rights gate, clip command construction, path traversal rejection, output checks, metadata discovery, attribution, and the YouTube adapter using mocked API responses.
+
+A separate real-media integration test now creates a synthetic 15-second video and tone inside CI, runs the actual FFmpeg clipper, and probes the resulting MP4. It checks for H.264 video, AAC audio, 1080×1920 dimensions, and an approximately 12-second duration. The test uses only generated media; its permission record is a test fixture and is **not** a real-world license. This verifies the technical rendering path, not permission to reuse any third-party footage.
+
+## Cost and safety rules
 
 No paid APIs, subscriptions, proxies, or hosting. No paid actions or expenses without explicit user approval. Do not fetch or process source footage before the rights gate passes. Keep this experiment isolated; never merge into `main` without explicit approval.
 
@@ -43,14 +50,16 @@ The helper in `clipping_factory/attribution.py` appends a factual `Inspired by` 
 from clipping_factory.attribution import add_inspired_by
 
 caption = add_inspired_by("A new horror short.", creator="Creator Name", handle="creator")
-# A new horror short.\n\nInspired by Creator Name (@creator)
+# A new horror short.
+
+# Inspired by Creator Name (@creator)
 ```
 
 Attribution is not permission, a license, or proof that footage may be reused. The rights gate remains mandatory for source footage.
 
 ## Metadata discovery (implemented; no media download)
 
-`clipping_factory/discovery.py` now provides:
+`clipping_factory/discovery.py` provides:
 
 - Search-query suggestions for Italian, English, German, and Hindi across YouTube, TikTok, and Instagram.
 - URL/title validation and a simple relevance/reach ranking for public metadata supplied as JSON.
@@ -62,19 +71,21 @@ Example input is a JSON array with `url`, `title`, and optional `creator`, `hand
 python -m clipping_factory.discovery --input candidates.json --output ranked-candidates.json
 ```
 
-This is not yet a live search connector: it does not crawl platform pages, call paid APIs, or download footage. Search query suggestions are intended for approved public discovery surfaces. The next integration must use an official/authorized metadata API or creator-submitted links and must preserve platform terms.
+This is not yet a live multi-platform search connector: it does not crawl platform pages or download footage. Search query suggestions are intended for approved public discovery surfaces. The next integration must use an official/authorized metadata API or creator-submitted links and must preserve platform terms.
 
 ## Official YouTube metadata search adapter
 
 `clipping_factory/youtube_search.py` connects to the official YouTube Data API v3 search and video-statistics endpoints. It retrieves titles, channel names, descriptions, publish dates, and view counts only. It does not retrieve video/audio streams.
 
 Requirements:
+
 - Enable YouTube Data API v3 in a Google Cloud project.
 - Create an API key and keep it private.
 - Set it as an environment variable named `YOUTUBE_API_KEY`; do not commit it to GitHub or place it in source code.
 - The API has quota limits. This code makes one search request and, when results exist, one statistics request per search invocation. Check Google's current quota and terms before use.
 
 Run:
+
 ```bash
 export YOUTUBE_API_KEY="your-key"
 python -m clipping_factory.youtube_search --query "Roblox horror story" --lang en --max-results 25
@@ -86,4 +97,4 @@ Supported language settings: Italian (`it`), English (`en`), German (`de`), Hind
 
 `clipping_factory/original_brief.py` converts a discovered metadata candidate into a new story seed. It classifies broad horror motifs and produces an original multilingual concept brief for Italian, English, German, and Hindi. It carries an optional `Inspired by @handle` credit when creator metadata is available.
 
-This is deliberately not a video downloader, transcript copier, or automatic translation of someone else's script. The current generator selects one of seven independently authored story families from broad metadata motifs (forbidden rule, identity mystery, time anomaly, haunted place, creature threat, town secret, or psychological mystery). Each family has authored Italian, English, German, and Hindi seed text. This is deterministic template selection, not an LLM, not dynamic translation, and not a complete screenplay. Human review is still needed to ensure the new story is sufficiently distinct and that any attribution is accurate. The inspiration credit does not grant reuse rights.
+The current generator selects one of seven independently authored story families from broad metadata motifs: forbidden rule, identity mystery, time anomaly, haunted place, creature threat, town secret, or psychological mystery. Each family has authored Italian, English, German, and Hindi seed text. This is deterministic template selection, not an LLM, not dynamic translation, and not a complete screenplay. Human review is still needed to ensure the new story is sufficiently distinct and that any attribution is accurate. The inspiration credit does not grant reuse rights.
