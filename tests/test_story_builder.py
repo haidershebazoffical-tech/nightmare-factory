@@ -46,3 +46,20 @@ def test_outline_does_not_reuse_source_title_as_story_text():
     outline = build_story_outline(candidate())
     assert "Roblox horror story with a ghost" not in str(outline["languages"])
     assert "do not copy source" in outline["originality_note"].lower()
+
+
+def test_detected_motif_changes_the_central_story_rule():
+    forbidden = VideoCandidate(
+        url="https://www.youtube.com/watch?v=forbidden01",
+        title="Nobody may leave after midnight: forbidden rule",
+    )
+    creature = VideoCandidate(
+        url="https://www.youtube.com/watch?v=creature01",
+        title="A creature waits under the bridge",
+    )
+    a = build_story_outline(forbidden)
+    b = build_story_outline(creature)
+    assert a["motif"] == "forbidden_rule"
+    assert b["motif"] == "creature_threat"
+    for lang in ("it", "en", "de", "hi"):
+        assert a["languages"][lang]["motif_rule"] != b["languages"][lang]["motif_rule"]
