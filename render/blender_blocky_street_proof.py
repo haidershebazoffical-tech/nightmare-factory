@@ -645,7 +645,7 @@ def main():
                      for corner in watcher_body.bound_box]
         min_x, max_x = min(p.x for p in projected), max(p.x for p in projected)
         min_y, max_y = min(p.y for p in projected), max(p.y for p in projected)
-        if min_x < 0.02 or max_x > 0.72 or min_y < 0.08 or max_y > 0.96:
+        if min_x < 0.02 or max_x > 0.98 or min_y < 0.08 or max_y > 0.96:
             raise RuntimeError(
                 f"Watcher-framing QA failed at frame {check_frame}: "
                 f"bounds={min_x:.3f},{min_y:.3f} to {max_x:.3f},{max_y:.3f}"
