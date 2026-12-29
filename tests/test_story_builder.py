@@ -1,5 +1,5 @@
 from clipping_factory.discovery import VideoCandidate
-from clipping_factory.story_builder import build_story_outline
+from clipping_factory.story_builder import MOTIF_DANGERS, MOTIF_REVEALS, build_story_outline
 
 
 def candidate():
@@ -83,9 +83,8 @@ def test_story_danger_is_specific_to_detected_motif():
     for lang in ("it", "en", "de", "hi"):
         text = outline["languages"][lang]["beats"][2]["text"].casefold()
         assert outline["languages"][lang]["danger"].casefold() in text
-        assert outline["languages"][lang]["danger"] == __import__(
-            "clipping_factory.story_builder", fromlist=["MOTIF_DANGERS"]
-        ).MOTIF_DANGERS["creature_threat"][lang]
+        assert outline["languages"][lang]["danger"] == MOTIF_DANGERS["creature_threat"][lang]
+        assert outline["languages"][lang]["twist"] == MOTIF_REVEALS["creature_threat"][lang]
 
 
 def test_empty_or_oversized_variation_seed_is_rejected():
