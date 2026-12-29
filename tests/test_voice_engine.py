@@ -178,3 +178,62 @@ def test_cc_by_voice_requires_attribution(monkeypatch, tmp_path):
     fake_piper(monkeypatch)
     with pytest.raises(ValueError, match="needs attribution"):
         synthesize_screenplay(screenplay(), config, tmp_path / "out")
+
+
+def test_kokoro_provider_writes_measured_wav_and_reuses_pipeline(monkeypatch, tmp_path):
+    import sys
+    import types
+
+    model_card = tmp_path / "Kokoro-82M-README.md"
+    model_card.write_text("license: apache-2.0", encoding="utf-8")
+    initializations = []
+    calls = []
+
+    class FakePipeline:
+        def __init__(self, lang_code):
+            initializations.append(lang_code)
+
+        def __call__(self, text, voice):
+            calls.append((text, voice))
+            yield text, "phonemes", [0.1, -0.1] * 12000
+
+    fake_module = types.ModuleType("kokoro")
+    fake_module.KPipeline = FakePipeline
+    monkeypatch.setitem(sys.modules, "kokoro", fake_module)
+
+    voice = {
+        "provider": "kokoro",
+        "voice_id": "hm_omega",
+        "lang_code": "h",
+        "model_card": str(model_card),
+        "commercial_status": "approved",
+        "dataset_license": "Apache-2.0",
+        "license_reviewed": True,
+        "rights_reference_url": "https://huggingface.co/hexgrad/Kokoro-82M",
+        "attribution": "Kokoro-82M model (Apache-2.0)",
+    }
+    config = {"languages": {"hi": {"narrator": voice, "dialogue": voice}}}
+
+    result = synthesize_screenplay(screenplay("hi"), config, tmp_path / "kokoro-out")
+
+    assert result["segment_count"] == 3
+    assert len(initializations) == 1
+    assert initializations == ["h"]
+    assert len(calls) == 3
+    assert all(call[1] == "hm_omega" for call in calls)
+    assert result["segments"][0]["voice_provider"] == "kokoro"
+    assert result["segments"][0]["measured_duration_seconds"] == 1.0
+
+
+def test_kokoro_without_approved_license_is_blocked(tmp_path):
+    card = tmp_path / "Kokoro-82M-README.md"
+    card.write_text("license: apache-2.0", encoding="utf-8")
+    voice = {
+        "provider": "kokoro", "voice_id": "hm_omega", "lang_code": "h",
+        "model_card": str(card), "commercial_status": "unverified",
+        "dataset_license": "Apache-2.0", "license_reviewed": True,
+        "rights_reference_url": "https://huggingface.co/hexgrad/Kokoro-82M",
+    }
+    config = {"languages": {"hi": {"narrator": voice, "dialogue": voice}}}
+    with pytest.raises(ValueError, match="not approved"):
+        synthesize_screenplay(screenplay("hi"), config, tmp_path / "blocked")
