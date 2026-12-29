@@ -68,24 +68,26 @@
     },
     "hi": {
       "narrator": {
-        "provider": "piper",
-        "model_path": "",
-        "model_card": "",
-        "commercial_status": "unverified",
-        "dataset_license": "",
-        "license_reviewed": false,
-        "rights_reference_url": "",
-        "attribution": ""
+        "provider": "kokoro",
+        "voice_id": "hm_omega",
+        "lang_code": "h",
+        "model_card": "./models/Kokoro-82M-README.md",
+        "commercial_status": "approved",
+        "dataset_license": "Apache-2.0",
+        "license_reviewed": true,
+        "rights_reference_url": "https://huggingface.co/hexgrad/Kokoro-82M",
+        "attribution": "Kokoro-82M model (Apache-2.0)"
       },
       "dialogue": {
-        "provider": "piper",
-        "model_path": "",
-        "model_card": "",
-        "commercial_status": "unverified",
-        "dataset_license": "",
-        "license_reviewed": false,
-        "rights_reference_url": "",
-        "attribution": ""
+        "provider": "kokoro",
+        "voice_id": "hm_omega",
+        "lang_code": "h",
+        "model_card": "./models/Kokoro-82M-README.md",
+        "commercial_status": "approved",
+        "dataset_license": "Apache-2.0",
+        "license_reviewed": true,
+        "rights_reference_url": "https://huggingface.co/hexgrad/Kokoro-82M",
+        "attribution": "Kokoro-82M model (Apache-2.0)"
       }
     }
   }
