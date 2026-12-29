@@ -195,18 +195,26 @@ def build_scene(fps, end_frame):
                     if is_target:
                         wx = 3.85
                     pane = cube("Target lit window" if is_target else "Dark townhouse window",
-                                (wx, front_y - 0.025, z), (0.82, 0.055, 1.0),
+                                (wx, front_y - 0.045, z), (1.02, 0.075, 1.18),
                                 window_on if is_target else window_off, bevel=0.025)
                     if is_target:
+                        cube("Target window left frame", (wx - 0.57, front_y - 0.09, z),
+                             (0.09, 0.09, 1.35), trim)
+                        cube("Target window right frame", (wx + 0.57, front_y - 0.09, z),
+                             (0.09, 0.09, 1.35), trim)
+                        cube("Target window upper frame", (wx, front_y - 0.09, z + 0.66),
+                             (1.23, 0.09, 0.09), trim)
+                        cube("Target window lower frame", (wx, front_y - 0.09, z - 0.66),
+                             (1.23, 0.09, 0.09), trim)
                         window_emit.inputs["Strength"].default_value = 0.0
                         window_emit.inputs["Strength"].keyframe_insert("default_value", frame=1)
-                        window_emit.inputs["Strength"].default_value = 4.0
+                        window_emit.inputs["Strength"].default_value = 6.0
                         window_emit.inputs["Strength"].keyframe_insert("default_value", frame=int(fps * 2.4))
                         window_emit.inputs["Strength"].default_value = 4.0
                         window_emit.inputs["Strength"].keyframe_insert("default_value", frame=end_frame)
                         # Warm spill from the window into the street.
                         ld = bpy.data.lights.new("Window warm spill", "AREA")
-                        ld.energy = 180
+                        ld.energy = 260
                         ld.color = (1.0, 0.28, 0.08)
                         ld.shape = "RECTANGLE"
                         ld.size = 2.0
@@ -242,24 +250,25 @@ def build_scene(fps, end_frame):
 
     # Low-key cinematic lighting.
     add_area("Cool moon key", (-4.5, -3.0, 7.5), (0, 1, 0.8), 900, (0.34, 0.48, 0.78), 7.0)
-    add_area("Soft front fill", (0.0, -7.0, 4.5), (0, -3.0, 1.2), 850, (0.52, 0.66, 0.92), 6.0)
+    add_area("Soft front fill", (0.0, -7.0, 4.5), (0, -3.0, 1.2), 1100, (0.52, 0.66, 0.92), 6.0)
     add_area("Rear rim", (0, 7.0, 5.5), (0, -1, 1.5), 650, (0.9, 0.22, 0.10), 4.0)
 
     world = bpy.data.worlds.new("Blue midnight world")
     world.use_nodes = True
     world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.006, 0.012, 0.026, 1)
-    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.18
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.26
     bpy.context.scene.world = world
 
     camera_data = bpy.data.cameras.new("Cinematic street camera")
     camera = bpy.data.objects.new("Cinematic street camera", camera_data)
     bpy.context.collection.objects.link(camera)
-    camera.location = (0.0, -13.8, 3.5)
-    point_at(camera, (0.0, 1.0, 1.25))
+    camera.location = (3.0, -13.8, 4.0)
+    point_at(camera, (1.0, 1.0, 1.35))
     camera.data.lens = 48
     camera.keyframe_insert(data_path="location", frame=1)
+    camera.location.x = 2.5
     camera.location.y = -11.9
-    camera.location.z = 3.1
+    camera.location.z = 3.6
     camera.keyframe_insert(data_path="location", frame=end_frame)
     camera.data.dof.use_dof = False
     camera.data.dof.focus_object = bpy.data.objects.get("Mara_torso_jacket")
