@@ -63,3 +63,21 @@ python -m clipping_factory.discovery --input candidates.json --output ranked-can
 ```
 
 This is not yet a live search connector: it does not crawl platform pages, call paid APIs, or download footage. Search query suggestions are intended for approved public discovery surfaces. The next integration must use an official/authorized metadata API or creator-submitted links and must preserve platform terms.
+
+## Official YouTube metadata search adapter
+
+`clipping_factory/youtube_search.py` connects to the official YouTube Data API v3 search and video-statistics endpoints. It retrieves titles, channel names, descriptions, publish dates, and view counts only. It does not retrieve video/audio streams.
+
+Requirements:
+- Enable YouTube Data API v3 in a Google Cloud project.
+- Create an API key and keep it private.
+- Set it as an environment variable named `YOUTUBE_API_KEY`; do not commit it to GitHub or place it in source code.
+- The API has quota limits. This code makes one search request and, when results exist, one statistics request per search invocation. Check Google's current quota and terms before use.
+
+Run:
+```bash
+export YOUTUBE_API_KEY="your-key"
+python -m clipping_factory.youtube_search --query "Roblox horror story" --lang en --max-results 25
+```
+
+Supported language settings: Italian (`it`), English (`en`), German (`de`), Hindi (`hi`). This adapter is YouTube-only. It does not pretend to search TikTok or Instagram; those require separate authorized access paths. Search results are inspiration/discovery candidates only and remain unverified for reuse. The rights gate continues to block source-footage processing unless documented reuse rights are verified.
