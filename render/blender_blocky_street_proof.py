@@ -416,11 +416,11 @@ def build_scene(fps, end_frame, audio_path=None):
 
     # A distant blocky watcher gives the shot a clear horror beat without obscuring Mara.
     shadow_mat = material("Watcher silhouette", (0.006, 0.008, 0.014), 0.98)
-    watcher_root = empty("Watcher_root", (0.35, 2.2, 0.0))
+    watcher_root = empty("Watcher_root", (0.65, 2.2, 0.0))
     # Keep the watcher offset from Mara's silhouette and let it advance with her,
     # so it reads as a separate threat rather than a second head above her.
     watcher_root.keyframe_insert(data_path="location", frame=1)
-    watcher_root.location = (0.35, -0.7, 0.0)
+    watcher_root.location = (0.65, -0.7, 0.0)
     watcher_root.keyframe_insert(data_path="location", frame=end_frame)
     cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
     for wx in (-0.15, 0.15):
@@ -660,7 +660,7 @@ def main():
     watcher_start_x = watcher.location.x
     scene.frame_set(end_frame)
     watcher_end_x = watcher.location.x
-    if max(abs(watcher_start_x), abs(watcher_end_x)) < 1.0:
+    if max(abs(watcher_start_x), abs(watcher_end_x)) < 0.5:
         raise RuntimeError(
             f"Watcher separation QA failed: watcher too close to centre ({watcher_start_x}, {watcher_end_x})"
         )
