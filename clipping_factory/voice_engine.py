@@ -114,6 +114,13 @@ def _voice_for(voice_config: dict[str, Any], language: str, speaker: str,
         raise ValueError(
             f"voice for {language}/{speaker} is not approved for commercial publishing"
         )
+    license_name = str(selected.get("dataset_license", "")).strip()
+    allowed_licenses = {"CC0", "CC-BY-4.0", "Apache-2.0", "Public Domain"}
+    if not selected.get("license_reviewed") or license_name not in allowed_licenses:
+        raise ValueError(f"voice for {language}/{speaker} has no reviewed permissive dataset license")
+    rights_url = str(selected.get("rights_reference_url", ""))
+    if not rights_url.startswith("https://"):
+        raise ValueError(f"voice for {language}/{speaker} needs a rights reference URL")
     model = selected.get("model_path")
     card = selected.get("model_card")
     if not model or not card:
@@ -121,8 +128,15 @@ def _voice_for(voice_config: dict[str, Any], language: str, speaker: str,
     model_path, card_path = Path(model).expanduser(), Path(card).expanduser()
     if not model_path.is_file() or not card_path.is_file():
         raise FileNotFoundError(f"model or MODEL_CARD missing for {language}/{speaker}")
+    card_text = card_path.read_text(encoding="utf-8").casefold()
+    if license_name.casefold() not in card_text:
+        raise ValueError(f"MODEL_CARD license does not match configured {license_name}")
+    attribution = selected.get("attribution", "")
+    if license_name == "CC-BY-4.0" and not attribution:
+        raise ValueError(f"CC-BY voice for {language}/{speaker} needs attribution metadata")
     return {"model_path": str(model_path), "model_card": str(card_path),
-            "attribution": selected.get("attribution", "")}
+            "attribution": attribution, "dataset_license": license_name,
+            "rights_reference_url": rights_url}
 
 
 def synthesize_screenplay(
@@ -179,6 +193,8 @@ def synthesize_screenplay(
             "voice_model": Path(voice["model_path"]).name,
             "voice_model_card": Path(voice["model_card"]).name,
             "voice_attribution": voice["attribution"],
+            "dataset_license": voice["dataset_license"],
+            "rights_reference_url": voice["rights_reference_url"],
             "duration_source": "measured_from_wav",
         })
         cursor = end + pause_ms / 1000
