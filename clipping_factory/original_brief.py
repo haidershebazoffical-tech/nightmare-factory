@@ -99,7 +99,7 @@ TERMS = {
 def _motif(candidate: VideoCandidate) -> str:
     text = f" {candidate.title} {candidate.description} ".casefold()
     for motif, terms in TERMS.items():
-        if any(re.search(r"(?<!\\w)" + re.escape(term.casefold()) + r"(?!\\w)", text) for term in terms):
+        if any(re.search(r"(?<!\w)" + re.escape(term.casefold()) + r"(?!\w)", text) for term in terms):
             return motif
     return "psychological_mystery"
 
