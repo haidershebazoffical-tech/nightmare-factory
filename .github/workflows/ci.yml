@@ -5,7 +5,7 @@ concurrency:
   cancel-in-progress: true
 on:
   push:
-    branches: [main, integration/purffle-shorts, experiment/renderer-comparison]
+    branches: [main, integration/purffle-shorts, experiment/renderer-comparison, experiment/episode-visual-job-adapter]
   pull_request:
     branches: [main]
   workflow_dispatch:
