@@ -1,4 +1,4 @@
-"""Offline, license-gated Piper TTS adapter for screenplay utterances.
+"""Offline, license-gated Piper and Kokoro TTS adapters for screenplay utterances.
 
 Audio is synthesized one utterance at a time. Segment durations are measured
 from WAV files; word boundaries inside each segment remain estimates until a
