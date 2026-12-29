@@ -103,13 +103,20 @@ def _assemble(manifest: dict[str, Any], root: Path, output: Path,
     return actual_duration, timeline
 
 
+_WHISPER_MODEL_CACHE: dict[str, Any] = {}
+
+
 def _align_with_faster_whisper(audio_path: Path, expected_text: str,
                                language: str, model_size: str) -> dict[str, Any]:
     try:
         from faster_whisper import WhisperModel
     except ImportError as exc:
         raise RuntimeError("Install faster-whisper to enable word timestamps") from exc
-    model = WhisperModel(model_size, device="cpu", compute_type="int8", cpu_threads=4)
+    if model_size not in _WHISPER_MODEL_CACHE:
+        _WHISPER_MODEL_CACHE[model_size] = WhisperModel(
+            model_size, device="cpu", compute_type="int8", cpu_threads=4
+        )
+    model = _WHISPER_MODEL_CACHE[model_size]
     segments, _info = model.transcribe(
         str(audio_path),
         language=language,
