@@ -264,14 +264,22 @@ def build_scene(fps, end_frame):
     camera_data = bpy.data.cameras.new("Cinematic street camera")
     camera = bpy.data.objects.new("Cinematic street camera", camera_data)
     bpy.context.collection.objects.link(camera)
+    # Track the protagonist's forward travel so she remains in frame.
+    # Camera and target follow the same -Y path as Mara, preserving framing
+    # while the street and lit window move through the background.
     camera.location = (3.0, -13.8, 4.0)
-    point_at(camera, (1.0, 1.0, 1.35))
-    camera.data.lens = 48
     camera.keyframe_insert(data_path="location", frame=1)
-    camera.location.x = 2.5
-    camera.location.y = -11.9
-    camera.location.z = 3.6
+    camera.location = (3.0, -16.7, 4.0)
     camera.keyframe_insert(data_path="location", frame=end_frame)
+    camera_target = empty("Camera_tracking_target", (1.0, 1.0, 1.35))
+    camera_target.keyframe_insert(data_path="location", frame=1)
+    camera_target.location.y = -1.9
+    camera_target.keyframe_insert(data_path="location", frame=end_frame)
+    tracking = camera.constraints.new(type="TRACK_TO")
+    tracking.target = camera_target
+    tracking.track_axis = "TRACK_NEGATIVE_Z"
+    tracking.up_axis = "UP_Y"
+    camera.data.lens = 48
     camera.data.dof.use_dof = False
     camera.data.dof.focus_object = bpy.data.objects.get("Mara_torso_jacket")
     camera.data.dof.aperture_fstop = 5.6
@@ -317,7 +325,20 @@ def main():
         raise RuntimeError(
             f"Forward-walk QA failed: Mara must move toward -Y; start={start_y}, end={end_y}"
         )
-    print(f"FORWARD_WALK_QA_PASS start_y={start_y:.3f} end_y={end_y:.3f}", flush=True)
+    camera_target = bpy.data.objects.get("Camera_tracking_target")
+    scene.frame_set(1)
+    start_offset = camera_target.location.y - mara.location.y
+    scene.frame_set(end_frame)
+    end_offset = camera_target.location.y - mara.location.y
+    if abs(start_offset - end_offset) > 0.05:
+        raise RuntimeError(
+            f"Camera-follow QA failed: target offset changed from {start_offset} to {end_offset}"
+        )
+    print(
+        f"FORWARD_WALK_QA_PASS start_y={start_y:.3f} end_y={end_y:.3f}; "
+        f"CAMERA_FOLLOW_QA_PASS offset={start_offset:.3f}",
+        flush=True,
+    )
     scene.render.resolution_x = args.width
     scene.render.resolution_y = args.height
     scene.render.filepath = str(frames_dir / "frame_")
