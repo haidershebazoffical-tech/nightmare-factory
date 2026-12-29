@@ -440,13 +440,14 @@ def build_scene(fps, end_frame, audio_path=None):
     # while the street and lit window move through the background.
     # Keep the optical axis aligned with Mara's path. The earlier 3 m
     # lateral offset made her drift out of frame as perspective changed.
-    camera.location = (0.0, -10.8, 4.0)
+    camera.location = (0.0, -8.8, 3.65)
     camera.keyframe_insert(data_path="location", frame=1)
-    camera.location = (0.0, -13.7, 4.0)
+    camera.location = (0.0, -10.2, 3.65)
     camera.keyframe_insert(data_path="location", frame=end_frame)
-    camera_target = empty("Camera_tracking_target", (0.0, 1.0, 1.35))
+    camera_target = empty("Camera_tracking_target", (0.0, 1.0, 2.15))
     camera_target.keyframe_insert(data_path="location", frame=1)
     camera_target.location.y = -1.9
+    camera_target.location.z = 2.15
     camera_target.keyframe_insert(data_path="location", frame=end_frame)
     tracking = camera.constraints.new(type="TRACK_TO")
     tracking.target = camera_target
@@ -454,7 +455,7 @@ def build_scene(fps, end_frame, audio_path=None):
     tracking.up_axis = "UP_Y"
     camera.data.lens = 54
     camera.data.dof.use_dof = True
-    camera.data.dof.focus_object = bpy.data.objects.get("Mara_torso_jacket")
+    camera.data.dof.focus_object = bpy.data.objects.get("Mara_head")
     camera.data.dof.aperture_fstop = 5.6
     bpy.context.scene.camera = camera
 
@@ -474,11 +475,11 @@ def build_scene(fps, end_frame, audio_path=None):
     scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.compression = 20
     scene.render.use_file_extension = True
-    scene.camera.data.lens = 48
+    scene.camera.data.lens = 60
     scene.camera.data.keyframe_insert(data_path="lens", frame=1)
-    scene.camera.data.lens = 53
+    scene.camera.data.lens = 70
     scene.camera.data.keyframe_insert(data_path="lens", frame=int(fps * 3.0))
-    scene.camera.data.lens = 58
+    scene.camera.data.lens = 78
     scene.camera.data.keyframe_insert(data_path="lens", frame=end_frame)
     scene.render.filepath = "//frames/frame_"
     # Keep compositor disabled for fast, deterministic CPU rendering.
