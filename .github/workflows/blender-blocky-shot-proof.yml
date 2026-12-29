@@ -73,8 +73,8 @@ jobs:
             -- \
             --output out/blocky-proof \
             --seconds 6 \
-            --width 360 \
-            --height 640 \
+            --width 270 \
+            --height 480 \
             --fps 24 \
             --samples 1
           test "$(find out/blocky-proof/frames -type f -name 'frame_*.png' | wc -l)" -eq 144
@@ -179,8 +179,8 @@ jobs:
               "height": 960,
               "fps": 24,
               "frames": frames_found,
-              "render_source_width": 360,
-              "render_source_height": 640,
+              "render_source_width": 270,
+              "render_source_height": 480,
               "render_samples": 1,
               "upscaled_to": "540x960",
               "video_codec": "H.264",
