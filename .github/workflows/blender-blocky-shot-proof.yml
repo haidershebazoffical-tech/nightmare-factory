@@ -1,4 +1,5 @@
 name: Blender Blocky 3D Shot Proof
+# Re-run the experimental render when the rain pass changes.
 
 on:
   push:
