@@ -133,17 +133,46 @@ def _map_hindi_word_cues(
         rec_indices = sorted(assignments[index])
         mapped = dict(cue)
         if rec_indices:
-            mapped.update({
-                "start": round(min(float(recognized[k]["start"]) for k in rec_indices), 3),
-                "end": round(max(float(recognized[k]["end"]) for k in rec_indices), 3),
-                "probability": round(
-                    sum(float(recognized[k].get("probability", 0.0)) for k in rec_indices) / len(rec_indices), 4
-                ),
-                "timing_source": "faster_whisper_hindi_transliterated_word_timestamps",
-            })
+            asr_start = min(float(recognized[k]["start"]) for k in rec_indices)
+            asr_end = max(float(recognized[k]["end"]) for k in rec_indices)
+            estimated_duration = max(0.0, float(cue["end"]) - float(cue["start"]))
+            asr_duration = asr_end - asr_start
+            # Reject implausibly long/short ASR spans. This prevents a low-
+            # confidence hallucinated token from stretching one subtitle over
+            # the next utterance or leaving the final word truncated.
+            if (
+                asr_duration > max(1.0, estimated_duration * 2.5)
+                or asr_duration < max(0.08, estimated_duration * 0.35)
+            ):
+                mapped["timing_source"] = "estimated_proportional_implausible_hindi_span"
+            else:
+                mapped.update({
+                    "start": round(asr_start, 3),
+                    "end": round(asr_end, 3),
+                    "probability": round(
+                        sum(float(recognized[k].get("probability", 0.0)) for k in rec_indices) / len(rec_indices), 4
+                    ),
+                    "timing_source": "faster_whisper_hindi_transliterated_word_timestamps",
+                })
         else:
             mapped["timing_source"] = "estimated_proportional_unmatched_hindi_word"
         output.append(mapped)
+
+    # Final safety gate: word cues must remain ordered and non-overlapping.
+    previous_end = 0.0
+    for cue, original in zip(output, expected):
+        start, end = float(cue["start"]), float(cue["end"])
+        if start < previous_end or end <= max(start, previous_end):
+            cue["start"] = original["start"]
+            cue["end"] = original["end"]
+            cue["timing_source"] = "estimated_proportional_hindi_overlap_fallback"
+            start, end = float(cue["start"]), float(cue["end"])
+        if start < previous_end:
+            cue["start"] = round(previous_end, 3)
+            start = previous_end
+        if end <= start:
+            return None
+        previous_end = end
     return output
 
 
