@@ -366,7 +366,7 @@ def build_scene(fps, end_frame):
     tracking.track_axis = "TRACK_NEGATIVE_Z"
     tracking.up_axis = "UP_Y"
     camera.data.lens = 54
-    camera.data.dof.use_dof = False
+    camera.data.dof.use_dof = True
     camera.data.dof.focus_object = bpy.data.objects.get("Mara_torso_jacket")
     camera.data.dof.aperture_fstop = 5.6
     bpy.context.scene.camera = camera
@@ -388,6 +388,11 @@ def build_scene(fps, end_frame):
     scene.render.image_settings.compression = 20
     scene.render.use_file_extension = True
     scene.camera.data.lens = 48
+    scene.camera.data.keyframe_insert(data_path="lens", frame=1)
+    scene.camera.data.lens = 53
+    scene.camera.data.keyframe_insert(data_path="lens", frame=int(fps * 3.0))
+    scene.camera.data.lens = 58
+    scene.camera.data.keyframe_insert(data_path="lens", frame=end_frame)
     scene.render.filepath = "//frames/frame_"
     # Keep compositor disabled for fast, deterministic CPU rendering.
     scene.use_nodes = False
@@ -463,7 +468,7 @@ def main():
     )
     scene.render.resolution_x = args.width
     scene.render.resolution_y = args.height
-    scene.eevee.taa_render_samples = max(1, min(16, args.samples))
+    scene.eevee.taa_render_samples = max(4, min(16, args.samples))
     scene.render.filepath = str(frames_dir / "frame_")
     for frame in range(1, end_frame + 1):
         scene.frame_set(frame)
