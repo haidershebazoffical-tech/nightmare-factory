@@ -47,3 +47,19 @@ caption = add_inspired_by("A new horror short.", creator="Creator Name", handle=
 ```
 
 Attribution is not permission, a license, or proof that footage may be reused. The rights gate remains mandatory for source footage.
+
+## Metadata discovery (implemented; no media download)
+
+`clipping_factory/discovery.py` now provides:
+
+- Search-query suggestions for Italian, English, German, and Hindi across YouTube, TikTok, and Instagram.
+- URL/title validation and a simple relevance/reach ranking for public metadata supplied as JSON.
+- A CLI that writes ranked JSON and labels every candidate `rights_status: unverified` and `media_download_allowed: false`.
+
+Example input is a JSON array with `url`, `title`, and optional `creator`, `handle`, `description`, `views`, `published_at`, and `source_platform` fields. Run:
+
+```bash
+python -m clipping_factory.discovery --input candidates.json --output ranked-candidates.json
+```
+
+This is not yet a live search connector: it does not crawl platform pages, call paid APIs, or download footage. Search query suggestions are intended for approved public discovery surfaces. The next integration must use an official/authorized metadata API or creator-submitted links and must preserve platform terms.
