@@ -385,6 +385,7 @@ def main():
     camera_start_x = camera.location.x
     scene.frame_set(end_frame)
     camera_end_x = camera.location.x
+    scene.frame_set(1)
     camera_start_y = camera.location.y
     scene.frame_set(end_frame)
     camera_end_y = camera.location.y
