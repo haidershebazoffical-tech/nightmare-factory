@@ -310,7 +310,7 @@ def build_scene(fps, end_frame):
         point_at(lo, (0, y, 0))
 
     # Wet reflections: irregular shallow puddles catch the warm and cool lights.
-    puddle_mat = material("Glossy rain puddles", (0.018, 0.032, 0.052), 0.075, 0.62)
+    puddle_mat = material("Glossy rain puddles", (0.055, 0.095, 0.14), 0.22, 0.24)
     for index, (x, y, sx, sy) in enumerate((
         (-1.35, -7.0, 0.55, 1.15), (1.45, -3.2, 0.72, 0.48),
         (-0.55, 1.8, 0.92, 0.38), (1.8, 5.2, 0.48, 1.25),
@@ -505,7 +505,7 @@ def main():
     if not camera_check or not camera_check.data.dof.use_dof or not camera_check.data.dof.focus_object:
         raise RuntimeError("Depth-of-field QA failed: camera focus is not configured")
     puddles = [obj for obj in bpy.data.objects if obj.name.startswith("Rain puddle ")]
-    doorways = [obj for obj in bpy.data.objects if obj.name == "Doorway recess"]
+    doorways = [obj for obj in bpy.data.objects if obj.name.startswith("Doorway recess")]
     if len(puddles) < 6 or len(doorways) < 3:
         raise RuntimeError(f"Environment detail QA failed: puddles={len(puddles)} doorways={len(doorways)}")
     watcher = bpy.data.objects.get("Watcher_root")
