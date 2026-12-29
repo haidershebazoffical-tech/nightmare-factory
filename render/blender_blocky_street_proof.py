@@ -451,7 +451,7 @@ def build_scene(fps, end_frame, audio_path=None):
     # Keep the watcher offset from Mara's silhouette and let it advance with her,
     # so it reads as a separate threat rather than a second head above her.
     watcher_root.keyframe_insert(data_path="location", frame=1)
-    watcher_root.location = (1.30, -1.4, 0.0)
+    watcher_root.location = (1.25, -1.4, 0.0)
     watcher_root.keyframe_insert(data_path="location", frame=end_frame)
     cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
     for wx in (-0.15, 0.15):
