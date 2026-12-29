@@ -1,0 +1,16 @@
+{
+  "source_file": "authorized-source.mp4",
+  "start_seconds": 12.0,
+  "end_seconds": 42.0,
+  "output_file": "out/clip-vertical.mp4",
+  "rights": {
+    "creator": "REPLACE_WITH_CREATOR_NAME",
+    "source_url": "https://example.com/original-video",
+    "permission_basis": "REPLACE_WITH_LICENSE_OR_WRITTEN_PERMISSION",
+    "proof_url": "https://example.com/permission-proof",
+    "permission_status": "pending",
+    "commercial_use": false,
+    "allowed_platforms": [],
+    "expires_on": "2027-01-01"
+  }
+}
