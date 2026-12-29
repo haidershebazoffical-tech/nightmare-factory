@@ -39,7 +39,9 @@ jobs:
         with:
           node-version: '20'
       - name: Install Python test dependency
-        run: python -m pip install pytest
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install pytest
       - name: Install pinned FFmpeg binaries
         run: |
           npm install --no-save --no-fund --no-audit ffmpeg-static@5.2.0 ffprobe-static@3.1.0
