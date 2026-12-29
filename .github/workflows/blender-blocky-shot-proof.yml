@@ -8,6 +8,7 @@ on:
       - experiment/blender-cinematic-rain-pass
       - experiment/blender-watcher-animation
       - experiment/blender-cinematic-rain-next
+      - experiment/blender-environment-detail-pass
     paths:
       - "render/**"
       - ".github/workflows/blender-blocky-shot-proof.yml"
