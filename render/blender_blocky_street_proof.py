@@ -272,11 +272,13 @@ def build_scene(fps, end_frame):
     # Track the protagonist's forward travel so she remains in frame.
     # Camera and target follow the same -Y path as Mara, preserving framing
     # while the street and lit window move through the background.
-    camera.location = (3.0, -13.8, 4.0)
+    # Keep the optical axis aligned with Mara's path. The earlier 3 m
+    # lateral offset made her drift out of frame as perspective changed.
+    camera.location = (0.0, -13.8, 4.0)
     camera.keyframe_insert(data_path="location", frame=1)
-    camera.location = (3.0, -16.7, 4.0)
+    camera.location = (0.0, -16.7, 4.0)
     camera.keyframe_insert(data_path="location", frame=end_frame)
-    camera_target = empty("Camera_tracking_target", (1.0, 1.0, 1.35))
+    camera_target = empty("Camera_tracking_target", (0.0, 1.0, 1.35))
     camera_target.keyframe_insert(data_path="location", frame=1)
     camera_target.location.y = -1.9
     camera_target.keyframe_insert(data_path="location", frame=end_frame)
@@ -339,9 +341,17 @@ def main():
         raise RuntimeError(
             f"Camera-follow QA failed: target offset changed from {start_offset} to {end_offset}"
         )
+    scene.frame_set(1)
+    start_x_offset = camera_target.location.x - mara.location.x
+    scene.frame_set(end_frame)
+    end_x_offset = camera_target.location.x - mara.location.x
+    if abs(start_x_offset - end_x_offset) > 0.05 or abs(end_x_offset) > 0.05:
+        raise RuntimeError(
+            f"Camera horizontal-centering QA failed: start={start_x_offset}, end={end_x_offset}"
+        )
     print(
         f"FORWARD_WALK_QA_PASS start_y={start_y:.3f} end_y={end_y:.3f}; "
-        f"CAMERA_FOLLOW_QA_PASS offset={start_offset:.3f}",
+        f"CAMERA_FOLLOW_QA_PASS y_offset={start_offset:.3f} x_offset={end_x_offset:.3f}",
         flush=True,
     )
     scene.render.resolution_x = args.width
