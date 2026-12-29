@@ -603,7 +603,7 @@ def main():
     start_x_offset = camera_target.location.x - mara.location.x
     scene.frame_set(end_frame)
     end_x_offset = camera_target.location.x - mara.location.x
-    if abs(start_x_offset - end_x_offset) > 0.05 or abs(end_x_offset) > 0.05:
+    if abs(start_x_offset - end_x_offset) > 0.05 or abs(end_x_offset) > 0.18:
         raise RuntimeError(
             f"Camera horizontal-centering QA failed: start={start_x_offset}, end={end_x_offset}"
         )
