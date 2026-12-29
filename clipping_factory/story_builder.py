@@ -156,6 +156,52 @@ MOTIF_DANGERS = {
     }
 }
 
+
+MOTIF_REVEALS = {
+    "forbidden_rule": {
+        "it": "la quarta regola è stata scritta dal protagonista in un ricordo che non possiede più",
+        "en": "the fourth rule was written by the hero in a memory they no longer possess",
+        "de": "die vierte Regel wurde von der Hauptfigur in einer Erinnerung geschrieben, die sie nicht mehr besitzt",
+        "hi": "चौथा नियम नायक ने ऐसी याद में लिखा था जो अब उसे याद नहीं"
+    },
+    "identity_mystery": {
+        "it": "la copia non vuole sostituire il protagonista: sta cercando di impedirgli di diventare ciò che è diventata lei",
+        "en": "the double is not trying to replace the hero; it is trying to stop them from becoming what it became",
+        "de": "das Doppelgänger will die Hauptfigur nicht ersetzen, sondern verhindern, dass sie genauso wird",
+        "hi": "वह दूसरा रूप नायक की जगह नहीं लेना चाहता; वह उसे अपने जैसा बनने से रोकना चाहता है"
+    },
+    "time_anomaly": {
+        "it": "il messaggio iniziale è stato registrato dal protagonista dopo aver completato il ciclo per la prima volta",
+        "en": "the first message was recorded by the hero after completing the loop for the first time",
+        "de": "die erste Nachricht wurde von der Hauptfigur aufgenommen, nachdem sie die Zeitschleife erstmals beendet hatte",
+        "hi": "पहला संदेश नायक ने समय चक्र पहली बार पूरा करने के बाद रिकॉर्ड किया था"
+    },
+    "haunted_place": {
+        "it": "la stanza riflessa è il ricordo dell'ultima notte del custode, intrappolato nel luogo",
+        "en": "the reflected room is the caretaker's memory of their final night, trapped inside the building",
+        "de": "der gespiegelte Raum ist die Erinnerung des Hausmeisters an seine letzte Nacht, gefangen im Gebäude",
+        "hi": "पानी में दिखने वाला कमरा चौकीदार की आखिरी रात की याद है, जो इमारत में कैद है"
+    },
+    "creature_threat": {
+        "it": "la creatura si ferma perché riconosce nel protagonista la persona che l'ha liberata",
+        "en": "the creature stops because it recognizes the hero as the person who set it free",
+        "de": "das Wesen hält an, weil es in der Hauptfigur die Person erkennt, die es befreit hat",
+        "hi": "वह जीव इसलिए रुकता है क्योंकि वह नायक को अपना मुक्तिदाता पहचानता है"
+    },
+    "town_secret": {
+        "it": "la stanza impossibile è il punto da cui la città cancella i ricordi dei suoi abitanti",
+        "en": "the impossible room is where the town erases its residents' memories",
+        "de": "im unmöglichen Raum löscht die Stadt die Erinnerungen ihrer Bewohner",
+        "hi": "वह असंभव कमरा वही जगह है जहाँ शहर अपने लोगों की यादें मिटाता है"
+    },
+    "psychological_mystery": {
+        "it": "gli oggetti appartenevano a persone che il protagonista ha dimenticato per proteggersi da un ricordo",
+        "en": "the objects belonged to people the hero forgot to protect themselves from one memory",
+        "de": "die Gegenstände gehörten Menschen, die die Hauptfigur verdrängt hat, um sich vor einer Erinnerung zu schützen",
+        "hi": "वे चीज़ें उन लोगों की थीं जिन्हें नायक ने एक याद से बचने के लिए भुला दिया"
+    }
+}
+
 BEAT_NAMES = {
     "it": ["Apertura", "Indizio", "Escalation", "Confronto", "Rivelazione", "Ultima immagine"],
     "en": ["Cold open", "Clue", "Escalation", "Confrontation", "Reveal", "Final image"],
@@ -189,7 +235,7 @@ def build_story_outline(candidate: VideoCandidate, variation_seed: str = "defaul
         place = _pick(p["places"], seed_material, "place")
         clue = _pick(p["clues"], seed_material, "clue")
         danger = MOTIF_DANGERS[brief.motif][lang]
-        reveal = _pick(p["reveals"], seed_material, "reveal")
+        reveal = MOTIF_REVEALS[brief.motif][lang]
         motif_rule = MOTIF_RULES[brief.motif][lang]
         hook = _pick(p["hooks"], seed_material, "hook")
         discovery = _pick(p["discoveries"], seed_material, "discovery")
