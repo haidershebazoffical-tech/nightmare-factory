@@ -178,7 +178,7 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
         for blink_frame in (int(fps * 1.35), int(fps * 4.65)):
             eyelid.scale.z = 0.08
             eyelid.keyframe_insert(data_path="scale", index=2, frame=max(1, blink_frame - 1))
-            eyelid.scale.z = 4.0
+            eyelid.scale.z = 6.0
             eyelid.keyframe_insert(data_path="scale", index=2, frame=blink_frame)
             eyelid.keyframe_insert(data_path="scale", index=2, frame=blink_frame + 1)
             eyelid.scale.z = 0.08
@@ -577,6 +577,13 @@ def main():
     head_action = head_turn.animation_data.action if head_turn and head_turn.animation_data else None
     if not head_action or not any(curve.data_path == "rotation_euler" for curve in head_action.fcurves):
         raise RuntimeError("Character acting QA failed: protagonist head turn is missing")
+    for eye_index in (0, 1):
+        eyelid = bpy.data.objects.get(f"Mara_{eye_index}_upper_eyelid")
+        action = eyelid.animation_data.action if eyelid and eyelid.animation_data else None
+        curve = next((fc for fc in action.fcurves if fc.data_path == "scale" and fc.array_index == 2), None) if action else None
+        values = [point.co.y for point in curve.keyframe_points] if curve else []
+        if not values or max(values) - min(values) < 4.0:
+            raise RuntimeError(f"Blink QA failed: eyelid {eye_index} does not visibly close across the eye")
     mouth_obj = bpy.data.objects.get("Mara_mouth")
     mouth_action = mouth_obj.animation_data.action if mouth_obj and mouth_obj.animation_data else None
     mouth_scale_curve = next(
