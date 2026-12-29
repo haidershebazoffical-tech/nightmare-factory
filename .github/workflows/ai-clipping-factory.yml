@@ -11,6 +11,7 @@ on:
       - experiment/ai-clipping-factory-story-engine-ml
       - experiment/horror-story-director-v1
       - experiment/voice-engine-v1
+      - experiment/audio-sync-engine-v1
     paths:
       - 'clipping_factory/**'
       - 'tests/**'
@@ -75,7 +76,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
-          python -m pip install piper-tts==1.9.0 kokoro==0.9.4 faster-whisper==1.1.1
+          python -m pip install piper-tts==1.9.0 kokoro==0.9.4 faster-whisper==1.1.1 imageio-ffmpeg==0.6.0
           sudo apt-get install -y espeak-ng
           piper --version
           python -m pip check
@@ -125,10 +126,12 @@ jobs:
               assert all((output / segment["audio_file"]).stat().st_size > 1000 for segment in result["segments"])
               print(f"{language}: {result['measured_audio_duration_seconds']}s measured, 2 WAV files")
 
+              import imageio_ffmpeg
               from clipping_factory.audio_sync import synchronize_voice
               synced = synchronize_voice(
                   output / "voice_manifest.json",
                   Path("voice-smoke-synced") / language,
+                  ffmpeg_bin=imageio_ffmpeg.get_ffmpeg_exe(),
                   align_words=True,
                   whisper_model="tiny",
               )
