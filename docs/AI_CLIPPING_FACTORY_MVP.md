@@ -107,3 +107,15 @@ The current generator selects one of seven independently authored story families
 A `variation_seed` lets the caller request reproducible alternate combinations without copying source dialogue, characters, scenes, or plot. The same source URL, motif, and seed produce the same outline; a different seed can produce another combination.
 
 This is a combinatorial template engine with authored text, **not** an LLM, not a fully written screenplay, not a translation model, and not a guarantee of literary quality. It does not generate final 3D assets, shot-level camera directions, dialogue timing, audio, or an MP4. Human review remains necessary before production.
+
+
+## Story engine hardening (ML experiment)
+
+The isolated `experiment/ai-clipping-factory-story-engine-ml` branch adds:
+- Italian, German, and Hindi keywords alongside English for the seven broad motif classes. Classification remains a lightweight keyword heuristic; it is not semantic language understanding and may still misclassify ambiguous titles.
+- A motif-specific threat mechanic in each locale, so the central danger is selected from the detected story family rather than independently from an unrelated generic list.
+- Independent deterministic hash slots for protagonist, setting, clue, escalation, confrontation, and ending. This avoids reusing the same digest bytes for unrelated choices while keeping the four translations aligned to the same selection indices.
+- Inspiration credit propagated into the outline and every localized payload. Credit is metadata for a later caption/publishing stage, not a rights grant.
+- Validation for non-empty variation seeds with a 128-character limit.
+
+The outline remains a compact six-beat template assembly, not a finished screenplay or generative AI model. The motif classifier is heuristic, and the localized strings require editorial review before public release.
