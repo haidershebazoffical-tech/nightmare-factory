@@ -322,11 +322,27 @@ def build_scene(fps, end_frame):
     cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
     cube("Watcher head", (0, -0.015, 2.18), (0.62, 0.55, 0.62), shadow_mat, watcher_root)
     for wx in (-0.15, 0.15):
-        eye_mat, eye_node = emission_material("Watcher dim red eyes", (1.0, 0.012, 0.008), 2.5)
+        eye_mat, eye_node = emission_material("Watcher dim red eyes", (1.0, 0.012, 0.008), 0.25)
         cube("Watcher eye", (wx, -0.302, 2.22), (0.075, 0.025, 0.045), eye_mat, watcher_root)
+        # Eyes flare briefly as the watcher advances, then dim again.
+        for frame, strength in ((1, 0.25), (int(fps * 2.0), 0.25),
+                                (int(fps * 2.5), 3.8), (int(fps * 3.1), 1.0),
+                                (int(fps * 4.3), 4.2), (end_frame, 1.6)):
+            eye_node.inputs["Strength"].default_value = strength
+            eye_node.inputs["Strength"].keyframe_insert("default_value", frame=frame)
     for side, wx in (("left", -0.23), ("right", 0.23)):
-        cube(f"Watcher {side} leg", (wx, 0, 0.45), (0.25, 0.32, 0.9), shadow_mat, watcher_root)
-        cube(f"Watcher {side} arm", (wx * 2.0, 0, 1.35), (0.22, 0.30, 0.95), shadow_mat, watcher_root)
+        leg = empty(f"Watcher_{side}_leg_pivot", (wx, 0, 0.9), watcher_root)
+        cube(f"Watcher {side} leg", (0, 0, -0.45), (0.25, 0.32, 0.9), shadow_mat, leg)
+        animate_walk(leg, 0 if side == "left" else math.pi, 0.13, fps, end_frame)
+        arm = empty(f"Watcher_{side}_arm_pivot", (wx * 2.0, 0, 1.78), watcher_root)
+        cube(f"Watcher {side} arm", (0, 0, -0.43), (0.22, 0.30, 0.95), shadow_mat, arm)
+        animate_walk(arm, math.pi if side == "left" else 0, 0.10, fps, end_frame)
+    # A slow, restrained head tilt makes the silhouette feel less mechanical.
+    watcher_head = empty("Watcher_head_pivot", (0, -0.015, 2.18), watcher_root)
+    cube("Watcher head", (0, 0, 0), (0.62, 0.55, 0.62), shadow_mat, watcher_head)
+    for frame, angle in ((1, -0.03), (int(fps * 3.0), 0.12), (end_frame, -0.02)):
+        watcher_head.rotation_euler[1] = angle
+        watcher_head.keyframe_insert(data_path="rotation_euler", index=1, frame=frame)
     watcher_root.rotation_euler[2] = -0.08
     watcher_root.keyframe_insert(data_path="rotation_euler", index=2, frame=1)
     watcher_root.rotation_euler[2] = 0.08
