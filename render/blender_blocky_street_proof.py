@@ -521,9 +521,16 @@ def build_scene(fps, end_frame, audio_path=None):
     # lateral offset made her drift out of frame as perspective changed.
     camera.location = (0.0, -8.8, 3.65)
     camera.keyframe_insert(data_path="location", frame=1)
-    camera.location = (0.0, -10.2, 3.65)
+    camera.location = (0.14, -9.5, 3.65)
+    camera.keyframe_insert(data_path="location", frame=int(fps * 3.0))
+    camera.location = (0.24, -10.2, 3.65)
     camera.keyframe_insert(data_path="location", frame=end_frame)
     camera_target = empty("Camera_tracking_target", (0.0, 1.0, 2.15))
+    camera_target.keyframe_insert(data_path="location", frame=1)
+    camera_target.location = (0.08, 1.0, 2.15)
+    camera_target.keyframe_insert(data_path="location", frame=int(fps * 3.0))
+    camera_target.location = (0.14, 1.0, 2.15)
+    camera_target.keyframe_insert(data_path="location", frame=end_frame)
     camera_target.keyframe_insert(data_path="location", frame=1)
     camera_target.location.y = -1.9
     camera_target.location.z = 2.15
