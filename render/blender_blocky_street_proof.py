@@ -381,17 +381,23 @@ def main():
             f"Watcher separation QA failed: watcher too close to centre ({watcher_start_x}, {watcher_end_x})"
         )
     camera = bpy.data.objects.get("Cinematic street camera")
-    scene.frame_set(1)
-    camera_start_x = camera.location.x
-    scene.frame_set(end_frame)
-    camera_end_x = camera.location.x
-    scene.frame_set(1)
-    camera_start_y = camera.location.y
-    scene.frame_set(end_frame)
-    camera_end_y = camera.location.y
+    # Validate the authored animation curves directly. Reading the evaluated
+    # object transform after multiple frame_set calls proved unreliable in
+    # background Blender; the F-curves are the source of truth for keyframes.
+    action = camera.animation_data.action if camera.animation_data else None
+    y_curve = next(
+        (curve for curve in action.fcurves
+         if curve.data_path == "location" and curve.array_index == 1),
+        None,
+    ) if action else None
+    if y_curve is None or len(y_curve.keyframe_points) < 2:
+        raise RuntimeError("Camera dolly QA failed: missing Y location keyframes")
+    y_keys = sorted((point.co.x, point.co.y) for point in y_curve.keyframe_points)
+    camera_start_y = y_keys[0][1]
+    camera_end_y = y_keys[-1][1]
     if abs(camera_end_y - camera_start_y) < 2.0:
         raise RuntimeError(
-            f"Camera dolly QA failed: forward travel too small ({camera_start_y} to {camera_end_y})"
+            f"Camera dolly QA failed: authored Y travel too small ({camera_start_y} to {camera_end_y})"
         )
     print(
         f"FORWARD_WALK_QA_PASS start_y={start_y:.3f} end_y={end_y:.3f}; "
