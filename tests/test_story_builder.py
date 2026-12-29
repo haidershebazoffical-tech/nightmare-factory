@@ -1,0 +1,48 @@
+from clipping_factory.discovery import VideoCandidate
+from clipping_factory.story_builder import build_story_outline
+
+
+def candidate():
+    return VideoCandidate(
+        url="https://www.youtube.com/watch?v=original-seed-01",
+        title="Roblox horror story with a ghost",
+        creator="Example Creator",
+        handle="example",
+        description="A haunted town mystery",
+    )
+
+
+def test_outline_has_six_beats_in_all_four_languages():
+    outline = build_story_outline(candidate())
+    assert set(outline["languages"]) == {"it", "en", "de", "hi"}
+    for language in outline["languages"].values():
+        assert len(language["beats"]) == 6
+        assert all(beat["beat"] and beat["text"] for beat in language["beats"])
+        assert language["protagonist"]
+        assert language["setting"]
+        assert language["clue"]
+        assert language["danger"]
+        assert language["twist"]
+
+
+def test_outline_is_reproducible_for_same_seed():
+    first = build_story_outline(candidate(), variation_seed="episode-001")
+    second = build_story_outline(candidate(), variation_seed="episode-001")
+    assert first == second
+
+
+def test_variation_seed_changes_story_combinations():
+    first = build_story_outline(candidate(), variation_seed="episode-001")
+    second = build_story_outline(candidate(), variation_seed="episode-002")
+    assert any(
+        first["languages"][lang]["protagonist"] != second["languages"][lang]["protagonist"]
+        or first["languages"][lang]["setting"] != second["languages"][lang]["setting"]
+        or first["languages"][lang]["twist"] != second["languages"][lang]["twist"]
+        for lang in ("it", "en", "de", "hi")
+    )
+
+
+def test_outline_does_not_reuse_source_title_as_story_text():
+    outline = build_story_outline(candidate())
+    assert "Roblox horror story with a ghost" not in str(outline["languages"])
+    assert "do not copy source" in outline["originality_note"].lower()
