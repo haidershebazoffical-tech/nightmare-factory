@@ -119,3 +119,6 @@ The isolated `experiment/ai-clipping-factory-story-engine-ml` branch adds:
 - Validation for non-empty variation seeds with a 128-character limit.
 
 The outline remains a compact six-beat template assembly, not a finished screenplay or generative AI model. The motif classifier is heuristic, and the localized strings require editorial review before public release.
+
+
+The ML hardening pass also makes the central twist motif-specific, rather than selecting a generic reveal that could contradict the threat mechanic. For example, a creature story now resolves around the creature's own motive; a time-anomaly story resolves through the established time loop. The classifier remains a keyword heuristic and the outline remains a template-based draft, so a human editorial pass is still required.
