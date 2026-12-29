@@ -219,8 +219,10 @@ jobs:
               "audio_source": "full episode English master WAV",
               "render_engine": "Blender 4.5.3 Eevee Next CPU",
               "style": "procedural blocky Roblox-like 3D",
-              "lip_sync": True,
-              "lip_sync_method": "frame-sampled narration RMS amplitude jaw animation",
+              "lip_sync": False,
+              "phoneme_lip_sync": False,
+              "audio_driven_jaw_animation": True,
+              "lip_sync_method": "frame-sampled narration RMS amplitude jaw animation (not phoneme/viseme accurate)",
               "subtitles_burned_in": True,
               "word_synced_subtitles": True,
               "full_episode_rendered": False
