@@ -33,12 +33,12 @@ jobs:
       - name: Install lightweight MP4 encoder wrapper
         run: |
           python -m pip install --upgrade pip
-          python -m pip install imageio-ffmpeg==0.6.0
+          python -m pip install imageio-ffmpeg==0.6.0 pillow==11.2.1
 
       - name: Install Blender runtime libraries
         run: |
           sudo apt-get install -y --no-install-recommends \
-            libegl1 libgl1 libxkbcommon0 libxrender1 libxi6 libxfixes3 libxext6 libsm6
+            libegl1 libgl1 libxkbcommon0 libxrender1 libxi6 libxfixes3 libxext6 libsm6 fonts-dejavu-core
 
       - name: Download and verify Blender 4.5.3
         run: |
@@ -77,6 +77,61 @@ jobs:
             --height 960 \
             --fps 24
           test "$(find out/blocky-proof/frames -type f -name 'frame_*.png' | wc -l)" -eq 144
+
+      - name: Burn word-synced subtitles into rendered frames
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from PIL import Image, ImageDraw, ImageFont
+
+          frames = Path("out/blocky-proof/frames")
+          cues = json.loads(Path("out/episode-en/audio/word_cues.json").read_text(encoding="utf-8"))["cues"]
+          font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
+          width, height, fps = 540, 960, 24
+          for frame_no in range(1, 145):
+              t = (frame_no - 1) / fps
+              active = next((i for i, cue in enumerate(cues) if cue["start"] <= t < cue["end"]), None)
+              if active is None:
+                  continue
+              lo, hi = max(0, active - 3), min(len(cues), active + 4)
+              selected = list(range(lo, hi))
+              lines, current, current_width = [], [], 0.0
+              for idx in selected:
+                  word = cues[idx]["word"]
+                  word_width = font.getlength(word)
+                  extra = word_width + (font.getlength(" ") if current else 0)
+                  if current and current_width + extra > 470:
+                      lines.append(current)
+                      current, current_width = [], 0.0
+                      extra = word_width
+                  current.append(idx)
+                  current_width += extra
+              if current:
+                  lines.append(current)
+              lines = lines[-2:]
+              image_path = frames / f"frame_{frame_no:04d}.png"
+              image = Image.open(image_path).convert("RGBA")
+              overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+              draw = ImageDraw.Draw(overlay)
+              box_top, box_bottom = 810, 930
+              draw.rounded_rectangle((24, box_top, 516, box_bottom), radius=18, fill=(0, 0, 0, 190))
+              line_height = 34
+              for line_no, indices in enumerate(lines):
+                  words = [cues[idx]["word"] for idx in indices]
+                  widths = [font.getlength(word) for word in words]
+                  gap = font.getlength(" ")
+                  total = sum(widths) + gap * (len(words) - 1)
+                  x = (width - total) / 2
+                  y = box_top + 20 + line_no * line_height
+                  for idx, word, word_width in zip(indices, words, widths):
+                      color = (255, 207, 72, 255) if idx == active else (255, 255, 255, 255)
+                      draw.text((x, y), word, font=font, fill=color, stroke_width=1, stroke_fill=(0, 0, 0, 255))
+                      x += word_width + gap
+              image = Image.alpha_composite(image, overlay).convert("RGB")
+              image.save(image_path, quality=95)
+          print(f"Burned word-level karaoke captions onto 144 frames using {len(cues)} measured cues.")
+          PY
 
       - name: Assemble rendered frames with the real episode narration
         run: |
@@ -127,7 +182,8 @@ jobs:
               "render_engine": "Blender 4.5.3 Eevee Next CPU",
               "style": "procedural blocky Roblox-like 3D",
               "lip_sync": False,
-              "subtitles_burned_in": False,
+              "subtitles_burned_in": True,
+              "word_synced_subtitles": True,
               "full_episode_rendered": False
           }
           (root / "blocky-proof.json").write_text(json.dumps(proof, indent=2))
