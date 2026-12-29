@@ -64,7 +64,7 @@ jobs:
           tests/test_audio_sync.py
 
   voice-smoke:
-    if: github.ref == 'refs/heads/experiment/voice-engine-v1'
+    if: github.ref == 'refs/heads/experiment/audio-sync-engine-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
