@@ -121,7 +121,7 @@ MOTIF_DANGERS = {
     "identity_mystery": {
         "it": "la copia arriva sempre qualche minuto prima e lascia indizi sulla prossima scelta",
         "en": "the double always arrives minutes earlier and leaves clues about the hero's next choice",
-        "de": "das Doppelgänger erscheint stets Minuten früher und hinterlässt Hinweise auf die nächste Entscheidung",
+        "de": "der Doppelgänger erscheint stets Minuten früher und hinterlässt Hinweise auf die nächste Entscheidung",
         "hi": "वह दूसरा रूप हमेशा कुछ मिनट पहले आता है और अगले फैसले का संकेत छोड़ता है"
     },
     "time_anomaly": {
@@ -167,7 +167,7 @@ MOTIF_REVEALS = {
     "identity_mystery": {
         "it": "la copia non vuole sostituire il protagonista: sta cercando di impedirgli di diventare ciò che è diventata lei",
         "en": "the double is not trying to replace the hero; it is trying to stop them from becoming what it became",
-        "de": "das Doppelgänger will die Hauptfigur nicht ersetzen, sondern verhindern, dass sie genauso wird",
+        "de": "der Doppelgänger will die Hauptfigur nicht ersetzen, sondern verhindern, dass sie genauso wird",
         "hi": "वह दूसरा रूप नायक की जगह नहीं लेना चाहता; वह उसे अपने जैसा बनने से रोकना चाहता है"
     },
     "time_anomaly": {
