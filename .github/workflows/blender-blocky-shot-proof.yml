@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /opt/blender-dist
-          base="https://download.blender.org/release/Blender4.5"
+          base="https://mirror.blender.org/release/Blender4.5"
           curl --fail --location --retry 3 "$base/blender-4.5.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
           curl --fail --location --retry 3 "$base/blender-4.5.3.sha256" -o /tmp/blender.sha256
           actual="$(sha256sum /tmp/blender.tar.xz | cut -d " " -f 1)"
