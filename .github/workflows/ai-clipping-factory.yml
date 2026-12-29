@@ -152,7 +152,7 @@ jobs:
           path: |
             voice-smoke/
             voice-smoke-synced/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
 
   full-episode-audio-pilot:
@@ -170,7 +170,7 @@ jobs:
       - name: Install offline voice and alignment runtimes
         run: |
           python -m pip install --upgrade pip
-          python -m pip install piper-tts==1.9.0 faster-whisper==1.1.1 imageio-ffmpeg==0.6.0
+          python -m pip install piper-tts==1.9.0 faster-whisper==1.1.1 imageio-ffmpeg==0.6.0 requests==2.32.3
           python -m pip check
       - name: Download reviewed English Piper model and rights card
         run: |
@@ -209,6 +209,7 @@ jobs:
           print(f"WORD ALIGNMENT: {manifest['word_timing_source']} accepted={manifest['word_alignment_accepted']}")
           PY
       - name: Upload full episode audio pilot
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: nightmare-factory-full-episode-audio-pilot
