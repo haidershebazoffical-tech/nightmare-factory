@@ -1,0 +1,86 @@
+name: Voice Engine v1 real TTS smoke test
+
+on:
+  push:
+    branches:
+      - experiment/voice-engine-v1
+    paths:
+      - 'clipping_factory/voice_engine.py'
+      - 'config/voice_models.example.json'
+      - '.github/workflows/voice-engine-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  piper-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install open-source Piper runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install piper-tts==1.9.0
+          piper --version
+      - name: Download three license-reviewed voice models and model cards
+        run: |
+          mkdir -p models
+          fetch_voice() {
+            local lang="$1"
+            local region="$2"
+            local voice="$3"
+            local model="${region}-${voice}-medium"
+            local path="${lang}/${region}/${voice}/medium"
+            curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/${path}/${model}.onnx" -o "models/${model}.onnx"
+            curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/${path}/${model}.onnx.json" -o "models/${model}.onnx.json"
+            curl --fail --location --retry 3 "https://huggingface.co/rhasspy/piper-voices/resolve/main/${path}/MODEL_CARD" -o "models/${model}.MODEL_CARD"
+          }
+          fetch_voice en en_US joe
+          fetch_voice de de_DE thorsten
+          fetch_voice it it_IT serena
+          test -s models/en_US-joe-medium.onnx
+          test -s models/de_DE-thorsten-medium.onnx
+          test -s models/it_IT-serena-medium.onnx
+      - name: Generate actual WAV samples and measure durations
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from clipping_factory.voice_engine import synthesize_screenplay
+
+          voices = json.loads(Path("config/voice_models.example.json").read_text(encoding="utf-8"))
+          samples = {
+              "en": ("The corridor is empty. I heard something behind the door.", "Daniel"),
+              "de": ("Der Flur ist leer. Ich habe etwas hinter der Tür gehört.", "Daniel"),
+              "it": ("Il corridoio è vuoto. Ho sentito qualcosa dietro la porta.", "Daniel"),
+          }
+          for language, (text, speaker) in samples.items():
+              screenplay = {
+                  "title": f"Voice smoke test {language}",
+                  "language": language,
+                  "source_url": "",
+                  "inspiration_credit": None,
+                  "scenes": [{
+                      "scene_id": f"{language}-scene-01",
+                      "narration": text,
+                      "dialogue": [{"speaker": speaker, "text": "Restiamo qui." if language == "it" else ("Bleib hier." if language == "de" else "Stay here.")}],
+                  }],
+              }
+              output = Path("voice-smoke") / language
+              result = synthesize_screenplay(screenplay, voices, output)
+              assert result["segment_count"] == 2
+              assert all((output / segment["audio_file"]).stat().st_size > 1000 for segment in result["segments"])
+              print(f"{language}: {result['measured_audio_duration_seconds']}s measured, 2 WAV files")
+          PY
+      - name: Upload real TTS smoke samples
+        uses: actions/upload-artifact@v4
+        with:
+          name: voice-engine-v1-real-tts-smoke
+          path: voice-smoke/
+          if-no-files-found: error
+          retention-days: 7
