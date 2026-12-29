@@ -88,28 +88,54 @@ def animate_walk(pivot, phase, amplitude, fps, end_frame, axis="X"):
 
 
 def add_rain(fps, end_frame):
-    """Add lightweight animated rain streaks for visible depth and motion."""
-    random.seed(41)
-    rain_mat, _ = emission_material("Cool rain streaks", (0.28, 0.42, 0.58), 0.42)
-    for index in range(54):
-        x = random.uniform(-3.7, 3.7)
-        y = random.uniform(-7.0, 15.0)
-        z = random.uniform(2.0, 8.0)
+    """Create dense, looping rain layers with distinct depth and fall speeds."""
+    random.seed(4102)
+    rain_mat, _ = emission_material("Cool rain streaks", (0.34, 0.49, 0.66), 0.58)
+    # A short repeating fall cycle keeps rain moving throughout the entire shot.
+    cycle_end = max(3, int(round(fps * 0.72)))
+    for index in range(112):
+        layer = index % 3
+        if layer == 0:  # distant rain: fine and low contrast
+            x = random.uniform(-4.2, 4.2)
+            y = random.uniform(-1.0, 18.0)
+            z = random.uniform(3.0, 9.0)
+            length = random.uniform(0.16, 0.28)
+            fall = random.uniform(4.0, 5.5)
+            width = 0.009
+        elif layer == 1:  # mid-ground rain
+            x = random.uniform(-3.5, 3.5)
+            y = random.uniform(-5.0, 10.0)
+            z = random.uniform(1.5, 7.0)
+            length = random.uniform(0.24, 0.42)
+            fall = random.uniform(5.0, 6.8)
+            width = 0.013
+        else:  # near-camera streaks: longer, brighter and more visible
+            x = random.uniform(-2.8, 2.8)
+            y = random.uniform(-10.0, -4.0)
+            z = random.uniform(1.0, 7.5)
+            length = random.uniform(0.34, 0.58)
+            fall = random.uniform(6.0, 8.0)
+            width = 0.018
         streak = cube(
-            f"Rain streak {index:02d}",
+            f"Rain streak {index:03d}",
             (x, y, z),
-            (0.012, 0.018, random.uniform(0.20, 0.38)),
+            (width, width * 1.15, length),
             rain_mat,
         )
-        streak.rotation_euler[0] = random.uniform(-0.10, 0.10)
-        streak.rotation_euler[1] = random.uniform(-0.06, 0.06)
+        streak.rotation_euler[0] = random.uniform(-0.16, -0.05)
+        streak.rotation_euler[1] = random.uniform(-0.08, 0.08)
+        # Offset each streak's cycle so the rainfall does not pulse in unison.
+        phase = random.randint(0, cycle_end - 1)
+        streak.location.z = z - fall * phase / cycle_end
         streak.keyframe_insert(data_path="location", frame=1)
-        streak.location.z = z - random.uniform(2.8, 4.2)
-        streak.keyframe_insert(data_path="location", frame=end_frame)
+        streak.location.z -= fall
+        streak.keyframe_insert(data_path="location", frame=cycle_end)
         action = streak.animation_data.action
         for curve in action.fcurves:
             for point in curve.keyframe_points:
                 point.interpolation = "LINEAR"
+            if curve.data_path == "location" and curve.array_index == 2:
+                curve.modifiers.new(type="CYCLES")
 
 
 
