@@ -58,17 +58,48 @@ FAMILIES = {
 "de":("Das Zimmer, das vergisst","Ein Mädchen entdeckt einen Raum, der sich verändert, sobald sie die Augen schließt. Die Gegenstände gehören Fremden, doch jeder enthält eine Notiz über eine Entscheidung, die sie am nächsten Tag treffen wird.","psychologisches Rätsel"),
 "hi":("भूल जाने वाला कमरा","एक लड़की को अपने घर में ऐसा कमरा मिलता है जो उसकी आँखें बंद करते ही बदल जाता है। वहाँ की चीज़ें अनजान लोगों की हैं, लेकिन हर चीज़ में अगले दिन उसके फैसले की पर्ची रखी है।","मनोवैज्ञानिक रहस्य")}
 }
+# Keywords are authored per language. Specific motifs are checked in a stable
+# priority order so generic words such as "town" do not mask a clearer signal.
 TERMS = {
-"forbidden_rule":("forbidden","must not","never","not allowed","vietato","verboten"),
-"identity_mystery":("copy","double","impostor","identity","doppelganger","clone"),
-"time_anomaly":("time","midnight","clock","tomorrow","yesterday","tempo","uhr"),
-"haunted_place":("haunted","ghost","spirit","fantasma","geist"),
-"creature_threat":("monster","creature","beast","creepy","mostro"),
-"town_secret":("town","village","city","townspeople","paese","stadt","dorf")}
+"forbidden_rule": (
+    "forbidden","must not","never","not allowed","rule you must follow",
+    "vietato","non devi","non bisogna","regola","proibito",
+    "verboten","du darfst nicht","darf nicht","regel","verbot",
+    "मना है","नियम मत तोड़ो","नियम तोड़ना","निषिद्ध","नियम"
+),
+"identity_mystery": (
+    "copy","double","impostor","identity","doppelganger","clone",
+    "sosia","duplicato","impostore","identità","gemello",
+    "doppelgänger","doppel","betrüger","identität","zwilling",
+    "हमशक्ल","नकली","दूसरा रूप","पहचान","जुड़वाँ"
+),
+"time_anomaly": (
+    "time loop","time travel","time","midnight","clock","tomorrow","yesterday",
+    "viaggio nel tempo","ciclo temporale","orologio","mezzanotte","domani","ieri",
+    "zeitschleife","zeitreise","uhr","mitternacht","morgen","gestern",
+    "समय चक्र","समय यात्रा","घड़ी","आधी रात","कल","समय"
+),
+"haunted_place": (
+    "haunted","ghost","spirit","fantasma","infestato","luogo infestato",
+    "geist","gespenst","spuk","heimgesucht","verflucht",
+    "भूत","प्रेत","आत्मा","भुतहा","प्रेतवाधित"
+),
+"creature_threat": (
+    "monster","creature","beast","creepy","mostro","creatura","bestia",
+    "monster","kreatur","wesen","bestie","ungeheuer",
+    "राक्षस","जीव","दानव","प्राणी","दरिंदा"
+),
+"town_secret": (
+    "town secret","secret village","secret town","town","village","city",
+    "segreto della città","paese","villaggio","città",
+    "stadtgeheimnis","geheime stadt","dorf","stadt","gemeinde",
+    "शहर का रहस्य","गाँव","शहर","कस्बा","नगर"
+)}
+
 def _motif(candidate: VideoCandidate) -> str:
-    text=f" {candidate.title} {candidate.description} ".casefold()
+    text = f" {candidate.title} {candidate.description} ".casefold()
     for motif, terms in TERMS.items():
-        if any(re.search(r"(?<!\w)"+re.escape(t)+r"(?!\w)",text) for t in terms):
+        if any(re.search(r"(?<!\\w)" + re.escape(term.casefold()) + r"(?!\\w)", text) for term in terms):
             return motif
     return "psychological_mystery"
 
