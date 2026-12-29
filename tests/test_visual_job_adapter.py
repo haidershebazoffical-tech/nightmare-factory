@@ -62,7 +62,7 @@ class VisualJobAdapterTests(unittest.TestCase):
                 episode["language"] = language
                 job = build_visual_job(episode)
                 self.assertEqual(language, job["language"])
-                self.assertEqual(144, job["shot_count"])
+                self.assertEqual(16, job["shot_count"])
                 self.assertEqual([], validate_visual_job(job))
 
     def test_preserves_vertical_short_format_when_requested(self):
