@@ -2,7 +2,7 @@ from clipping_factory.attribution import add_inspired_by, format_inspired_by
 
 
 def test_inspired_by_uses_known_creator_handle():
-    assert format_inspired_by("Larpniverse", "larpniverse") == "Inspired by Larpniverse (@larpniverse)"
+    assert format_inspired_by("Larpniverse", "larpniverse") == "Inspired by @larpniverse"
 
 
 def test_inspired_by_adds_missing_at_sign():
