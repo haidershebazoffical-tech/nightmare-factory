@@ -105,6 +105,41 @@ def test_transcript_mismatch_falls_back_to_estimated_word_cues(monkeypatch, tmp_
     assert len(result["word_cues"]) == 2
 
 
+
+def test_hindi_transliteration_normalizes_devanagari_and_latin_asr():
+    import difflib
+    from clipping_factory.audio_sync import _normalize
+
+    expected = "गलियारा खाली है मुझे दरवाज़े के पीछे कुछ सुनाई दिया यहीं रुको"
+    recognized = "Galiara Kali hai muji dharwaze ke piche kuch sonai dya Jahi ru kova"
+    similarity = difflib.SequenceMatcher(
+        None, _normalize(expected, "hi"), _normalize(recognized, "hi")
+    ).ratio()
+    assert similarity >= 0.82
+
+
+def test_hindi_asr_timings_map_back_to_devanagari_words():
+    from clipping_factory.audio_sync import _map_hindi_word_cues
+
+    expected_words = "गलियारा खाली है मुझे दरवाज़े के पीछे कुछ सुनाई दिया यहीं रुको".split()
+    expected = [
+        {"word": word, "start": i * 0.4, "end": i * 0.4 + 0.3, "timing_source": "estimated"}
+        for i, word in enumerate(expected_words)
+    ]
+    recognized_words = "Galiara Kali hai muji dharwaze ke piche kuch sonai dya Jahi ru kova".split()
+    recognized = [
+        {"word": word, "start": i * 0.35, "end": i * 0.35 + 0.25, "probability": 0.9}
+        for i, word in enumerate(recognized_words)
+    ]
+
+    mapped = _map_hindi_word_cues(expected, recognized)
+
+    assert mapped is not None
+    assert [cue["word"] for cue in mapped] == expected_words
+    assert all(cue["timing_source"] == "faster_whisper_hindi_transliterated_word_timestamps" for cue in mapped)
+    assert mapped[-1]["end"] > recognized[-2]["end"]
+
+
 def test_skip_word_alignment_uses_estimates(monkeypatch, tmp_path):
     manifest = make_voice_manifest(tmp_path / "voice")
     fake_ffmpeg(monkeypatch, seconds=3.2)
