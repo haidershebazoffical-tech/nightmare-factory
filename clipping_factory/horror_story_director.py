@@ -108,23 +108,23 @@ DIALOGUE = {
 }
 
 VISUALS = [
-("establishing_wide","slow_dolly_in","Empty night street, distant building, one window lights up; establish geography."),
+("establishing_wide","slow_dolly_in","Establish the same location at night; show its entrance and central space, with one practical light turning on."),
 ("character_medium","lateral_track","Blocky protagonist walks, notices a misplaced object and stops; readable body acting."),
-("prop_insert","rack_focus","Phone screen shows a newly created audio file; hand interaction is clear."),
+("prop_insert","rack_focus","A phone or recording device reveals a new clue linked to this location; the protagonist reacts."),
 ("over_shoulder","creeping_push","Follow protagonist into a long corridor; a second shadow moves after the protagonist stops."),
 ("two_plane_medium","slow_pan","Local witness passes a small object across frame; keep both characters separated in depth."),
-("detail_insert","macro_push","Future date and familiar handwriting appear on a physical note; no floating text."),
+("detail_insert","macro_push","Close-up of the clue and its impossible detail; keep all evidence physically grounded, with no floating text."),
 ("low_medium","slow_dolly_in","A light extinguishes behind the protagonist as the supernatural rule takes effect."),
 ("top_down","subtle_orbit","Protagonist marks the floor and positions two cameras; props remain grounded."),
 ("split_depth_wide","rack_focus","Two monitors show incompatible corridor states; a silhouette is visible in only one."),
 ("handheld_follow","tracking_run","Protagonist runs through repeating doors; maintain screen direction and foot contact."),
 ("reaction_close","slow_push","Protagonist listens; a second voice is implied by a speaker vibration and a frightened reaction."),
-("wide_reveal","slow_pan","Oldest building section, stopped clocks, dust, and repeating environmental details."),
+("wide_reveal","slow_pan","Oldest section of the same location, stopped clocks, dust, and repeating environmental details."),
 ("low_angle_two_plane","creeping_push","Threat silhouette repeats a childhood gesture; do not reveal its full face yet."),
 ("over_shoulder_reveal","pull_back","A clue connects the protagonist to the origin; show the same personal object in both spaces."),
 ("medium_choice","slow_orbit","Protagonist holds the clue between two possible actions; pause before the decision."),
 ("wide_dark_transition","slow_pull_back","Lights extinguish sequentially; keep protagonist silhouette readable."),
-("exterior_wide","slow_dolly_out","Normal-looking empty street at dawn with one impossible detail in the background."),
+("exterior_wide","slow_dolly_out","At dawn, show the entrance of the same location; it looks normal except for one impossible detail."),
 ("final_static_reveal","slow_push","Phone recording plays by itself; a new shadow enters the far background.")
 ]
 
@@ -164,21 +164,19 @@ def build_screenplay(candidate: VideoCandidate, language: str,
     for index, (narration_template, dialogue, visual) in enumerate(
         zip(NARRATION[language], DIALOGUE[language], VISUALS), start=1
     ):
-        narration = _fill(narration_template, values)
-        # Story-specific anchors are inserted at fixed dramatic points.
-        if index == 2:
-            narration += " " + story["protagonist"] + " si trova in " + story["setting"] + "." if language == "it" else (
-                " " + story["protagonist"] + " is inside " + story["setting"] + "." if language == "en" else
-                " " + story["protagonist"] + " befindet sich in " + story["setting"] + "." if language == "de" else
-                " " + story["protagonist"] + " " + story["setting"] + " में है।")
-        if index == 6:
-            narration += " " + story["motif_rule"] + "."
-        if index == 7:
-            narration += " " + story["danger"] + "."
-        if index == 14:
-            narration += " " + story["twist"] + "."
-        if index == 17:
-            narration += " " + story["beats"][-1]["text"]
+        beat_scene_map = {1: 0, 4: 1, 7: 2, 10: 3, 14: 4, 17: 5}
+        clue_templates = {
+            "it": "Il vero indizio è {clue}. Il suo dettaglio impossibile appare quando il protagonista distoglie lo sguardo; ogni registrazione mostra una versione diversa.",
+            "en": "The central clue is {clue}. Its impossible detail appears when the protagonist looks away; every recording shows a different version.",
+            "de": "Der zentrale Hinweis ist {clue}. Sein unmögliches Detail erscheint, wenn die Hauptfigur wegschaut; jede Aufnahme zeigt eine andere Version.",
+            "hi": "मुख्य सुराग {clue} है। उसका असंभव विवरण तभी दिखता है जब नायक नज़र हटाता है; हर रिकॉर्डिंग में अलग रूप दिखाई देता है।",
+        }
+        if index in beat_scene_map:
+            narration = story["beats"][beat_scene_map[index]]["text"]
+        elif index == 6:
+            narration = _fill(clue_templates[language], values)
+        else:
+            narration = _fill(narration_template, values)
         count = _word_count(narration) + _word_count(dialogue)
         duration = count / rate
         start, end = round(cursor, 3), round(cursor + duration, 3)
@@ -232,6 +230,14 @@ def build_screenplay(candidate: VideoCandidate, language: str,
         "timing_mode": "estimated_until_real_voice_recording",
         "scene_count": len(scenes),
         "motif": outline["motif"],
+        "setting": story["setting"],
+        "story_anchors": {
+            "clue": story["clue"],
+            "motif_rule": story["motif_rule"],
+            "danger": story["danger"],
+            "twist": story["twist"],
+            "beats": [beat["text"] for beat in story["beats"]],
+        },
         "originality_note": outline["originality_note"],
         "scenes": scenes,
         "production_note": "Screenplay and visual direction only. TTS, measured word timestamps, rendering and final MP4 are separate pipeline stages."
@@ -266,6 +272,23 @@ def validate_screenplay(screenplay: dict[str, Any]) -> list[str]:
         errors.append("estimated duration is outside 4-5 minute target")
     if screenplay.get("timing_mode") != "estimated_until_real_voice_recording":
         errors.append("timing mode must disclose estimates until voice is measured")
+    setting = screenplay.get("setting", "")
+    anchors = screenplay.get("story_anchors", {})
+    if not setting:
+        errors.append("screenplay is missing its canonical setting")
+    for scene in scenes:
+        if setting and setting not in scene.get("visual_prompt", ""):
+            errors.append(f"location continuity mismatch in {scene['scene_id']}")
+    if len(anchors.get("beats", [])) != 6:
+        errors.append("screenplay must retain all six story beats")
+    else:
+        for scene_number, beat_index in {1: 0, 4: 1, 7: 2, 10: 3, 14: 4, 17: 5}.items():
+            if scenes[scene_number - 1].get("narration") != anchors["beats"][beat_index]:
+                errors.append(f"story beat {beat_index + 1} is missing from scene {scene_number}")
+    if anchors.get("clue") and anchors["clue"] not in scenes[5].get("narration", ""):
+        errors.append("central clue is missing from scene 6")
+    if any("Empty night street" in s.get("visual_prompt", "") for s in scenes):
+        errors.append("generic street visual conflicts with canonical setting")
     return errors
 
 
