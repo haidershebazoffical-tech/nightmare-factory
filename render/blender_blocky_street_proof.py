@@ -12,6 +12,7 @@ from array import array
 from pathlib import Path
 
 import bpy
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector
 
 
@@ -555,6 +556,24 @@ def main():
     camera_check = bpy.data.objects.get("Cinematic street camera")
     if not camera_check or not camera_check.data.dof.use_dof or not camera_check.data.dof.focus_object:
         raise RuntimeError("Depth-of-field QA failed: camera focus is not configured")
+    # Verify that the face is actually readable in the final portrait framing.
+    head_obj = bpy.data.objects.get("Mara_head")
+    for check_frame in (1, max(1, end_frame // 2), end_frame):
+        scene.frame_set(check_frame)
+        bpy.context.view_layer.update()
+        projected = [world_to_camera_view(scene, camera_check, head_obj.matrix_world @ Vector(corner))
+                     for corner in head_obj.bound_box]
+        min_x, max_x = min(p.x for p in projected), max(p.x for p in projected)
+        min_y, max_y = min(p.y for p in projected), max(p.y for p in projected)
+        face_width, face_height = max_x - min_x, max_y - min_y
+        center_x, center_y = (min_x + max_x) / 2, (min_y + max_y) / 2
+        if (face_width < 0.10 or face_height < 0.08 or center_x < 0.20 or center_x > 0.80
+                or center_y < 0.25 or center_y > 0.90):
+            raise RuntimeError(
+                f"Face-framing QA failed at frame {check_frame}: "
+                f"size={face_width:.3f}x{face_height:.3f}, center={center_x:.3f},{center_y:.3f}"
+            )
+    print("FACE_FRAMING_QA_PASS: protagonist face remains readable in portrait composition", flush=True)
     puddles = [obj for obj in bpy.data.objects if obj.name.startswith("Rain puddle ")]
     doorways = [obj for obj in bpy.data.objects if obj.name.startswith("Doorway recess")]
     if len(puddles) < 6 or len(doorways) < 3:
