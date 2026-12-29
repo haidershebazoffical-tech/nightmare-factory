@@ -229,6 +229,8 @@ def build_screenplay(candidate: VideoCandidate, language: str,
         )
     return {
         "title": story["title"],
+        "setting": story["setting"],
+        "protagonist": story["protagonist"],
         "source_url": candidate.url,
         "variation_seed": variation_seed,
         "inspiration_credit": story["inspiration_credit"],
