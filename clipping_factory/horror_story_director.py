@@ -5,7 +5,9 @@ story outline. This is deterministic authored-template generation, not an LLM.
 """
 from __future__ import annotations
 
-import hashlib
+import argparse
+import json
+from pathlib import Path
 from typing import Any
 
 from clipping_factory.discovery import VideoCandidate
@@ -214,6 +216,7 @@ def build_screenplay(candidate: VideoCandidate, language: str,
     return {
         "title": story["title"],
         "source_url": candidate.url,
+        "variation_seed": variation_seed,
         "inspiration_credit": story["inspiration_credit"],
         "language": language,
         "format": "youtube_longform_9_16_or_16_9",
@@ -259,3 +262,30 @@ def validate_screenplay(screenplay: dict[str, Any]) -> list[str]:
     if screenplay.get("timing_mode") != "estimated_until_real_voice_recording":
         errors.append("timing mode must disclose estimates until voice is measured")
     return errors
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--candidate", required=True, help="JSON file containing source metadata only")
+    parser.add_argument("--language", choices=LOCALES, required=True)
+    parser.add_argument("--output", required=True)
+    parser.add_argument("--seed", default="episode-001")
+    args = parser.parse_args()
+    raw = json.loads(Path(args.candidate).read_text(encoding="utf-8"))
+    candidate = VideoCandidate(**raw)
+    screenplay = build_screenplay(candidate, args.language, variation_seed=args.seed)
+    errors = validate_screenplay(screenplay)
+    if errors:
+        raise SystemExit("SCREENPLAY FAILED: " + "; ".join(errors))
+    target = Path(args.output)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(screenplay, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(
+        f"PASS: {screenplay['scene_count']} scenes / "
+        f"{screenplay['estimated_duration_seconds']}s / "
+        f"{screenplay['spoken_word_count']} words -> {target}"
+    )
+
+
+if __name__ == "__main__":
+    main()
