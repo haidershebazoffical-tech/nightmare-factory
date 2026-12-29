@@ -332,7 +332,7 @@ def build_scene(fps, end_frame, audio_path=None):
     for side in (-1, 1):
         for index, y in enumerate((2.5, 10.5, 18.5)):
             height = 6.0 + (index % 2) * 1.2
-            x = side * 4.95
+            x = side * (4.25 if side == 1 else 4.95)
             facade = building_a if (index + (side == 1)) % 2 == 0 else building_b
             cube("Townhouse facade", (x, y, height / 2), (4.0, 7.5, height), facade, bevel=0.035)
             front_y = y - 3.78
