@@ -309,10 +309,46 @@ def build_scene(fps, end_frame):
         lo.location = (x + (0.85 if x < 0 else -0.85), y, 4.65)
         point_at(lo, (0, y, 0))
 
-    # Wet reflections: restrained low-profile glossy strips.
-    for y in (-2.0, 3.5, 8.5):
-        cube("Wet road reflection", (1.0, y, 0.012), (1.6, 0.32, 0.018),
-             material(f"Reflection {y}", (0.09, 0.13, 0.19), 0.12, 0.38))
+    # Wet reflections: irregular shallow puddles catch the warm and cool lights.
+    puddle_mat = material("Glossy rain puddles", (0.018, 0.032, 0.052), 0.075, 0.62)
+    for index, (x, y, sx, sy) in enumerate((
+        (-1.35, -7.0, 0.55, 1.15), (1.45, -3.2, 0.72, 0.48),
+        (-0.55, 1.8, 0.92, 0.38), (1.8, 5.2, 0.48, 1.25),
+        (-1.7, 9.0, 0.62, 0.34), (0.55, 12.0, 0.95, 0.42),
+    )):
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            segments=16, ring_count=8, location=(x, y, 0.018)
+        )
+        puddle = bpy.context.object
+        puddle.name = f"Rain puddle {index:02d}"
+        puddle.scale = (sx, sy, 0.012)
+        puddle.data.materials.append(puddle_mat)
+        for poly in puddle.data.polygons:
+            poly.use_smooth = True
+
+    # Street dressing breaks the empty corridor silhouette and adds scale.
+    metal = material("Street fixture dark metal", (0.018, 0.026, 0.038), 0.38, 0.72)
+    door_mat = material("Recessed doorway", (0.012, 0.019, 0.031), 0.88)
+    for side, y in ((-1, 0.0), (1, 7.8), (-1, 15.8)):
+        wall_x = side * 4.95
+        front_y = y - 3.78
+        # A recessed doorway, frame, handle and a small overhead canopy.
+        cube("Doorway recess", (wall_x, front_y - 0.052, 1.18),
+             (1.18, 0.08, 2.35), door_mat)
+        cube("Door frame left", (wall_x - 0.64, front_y - 0.12, 1.18),
+             (0.10, 0.14, 2.48), trim)
+        cube("Door frame right", (wall_x + 0.64, front_y - 0.12, 1.18),
+             (0.10, 0.14, 2.48), trim)
+        cube("Door canopy", (wall_x, front_y - 0.32, 2.45),
+             (1.48, 0.62, 0.12), metal, bevel=0.035)
+        cube("Door handle", (wall_x + 0.38, front_y - 0.15, 1.12),
+             (0.045, 0.035, 0.16), lamp_mat)
+        # A drain grate beside each doorway.
+        cube("Storm drain", (side * 3.82, y - 1.2, 0.025),
+             (0.38, 0.72, 0.035), metal, bevel=0.025)
+        for slot in range(5):
+            cube("Drain slot", (side * 3.82, y - 1.48 + slot * 0.14, 0.047),
+                 (0.31, 0.025, 0.012), trim)
 
     # A distant blocky watcher gives the shot a clear horror beat without obscuring Mara.
     shadow_mat = material("Watcher silhouette", (0.006, 0.008, 0.014), 0.98)
