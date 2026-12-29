@@ -2,7 +2,10 @@ name: AI Clipping Factory MVP
 
 on:
   push:
-    branches: [experiment/ai-clipping-factory, experiment/ai-clipping-factory-ml]
+    branches:
+      - experiment/ai-clipping-factory
+      - experiment/ai-clipping-factory-ml
+      - experiment/ai-clipping-factory-integration
     paths:
       - 'clipping_factory/**'
       - 'tests/**'
@@ -20,7 +23,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install test dependency
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Python test dependency
         run: python -m pip install pytest
-      - name: Run rights, clipper, discovery, attribution, YouTube, and story-family tests
-        run: python -m pytest -q tests/test_clipping_factory.py tests/test_attribution.py tests/test_discovery.py tests/test_youtube_search.py tests/test_original_brief.py
+      - name: Install pinned FFmpeg binaries
+        run: |
+          npm install --no-save --no-fund --no-audit ffmpeg-static@5.2.0 ffprobe-static@3.1.0
+          FFMPEG_BIN="$(node -p "require('ffmpeg-static')")"
+          FFPROBE_BIN="$(node -p "require('ffprobe-static').path")"
+          test -x "$FFMPEG_BIN"
+          test -x "$FFPROBE_BIN"
+          sudo ln -sf "$FFMPEG_BIN" /usr/local/bin/ffmpeg
+          sudo ln -sf "$FFPROBE_BIN" /usr/local/bin/ffprobe
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+      - name: Run unit and real MP4 integration tests
+        run: >-
+          python -m pytest -q
+          tests/test_clipping_factory.py
+          tests/test_ffmpeg_integration.py
+          tests/test_attribution.py
+          tests/test_discovery.py
+          tests/test_youtube_search.py
+          tests/test_original_brief.py
