@@ -1,4 +1,7 @@
-"""Render a 6-second cinematic blocky-3D night-street proof with Blender."""
+"""Render a 6-second cinematic blocky-3D night-street proof with Blender.
+
+Watcher animation experiment: stalking gait, head tilt and timed eye flares.
+"""
 import argparse
 import math
 import os
