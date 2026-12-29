@@ -76,6 +76,7 @@ jobs:
             --width 540 \
             --height 960 \
             --fps 24
+          test "$(find out/blocky-proof/frames -type f -name 'frame_*.png' | wc -l)" -eq 144
 
       - name: Assemble rendered frames with the real episode narration
         run: |
