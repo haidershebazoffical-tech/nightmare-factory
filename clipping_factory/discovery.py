@@ -97,7 +97,7 @@ def rank_json_file(input_path: str, output_path: str) -> list[dict]:
     candidates = [VideoCandidate(**item) for item in raw]
     ranked = rank_candidates(candidates)
     Path(output_path).write_text(
-        json.dumps(ranked, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(ranked, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     return ranked
