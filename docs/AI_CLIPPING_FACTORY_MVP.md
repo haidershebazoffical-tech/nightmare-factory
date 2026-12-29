@@ -29,9 +29,9 @@ python -m pytest -q
 python -m clipping_factory.clipper clipping_factory/example_manifest.json --platform youtube_shorts
 ```
 
-The example command is expected to stop at the rights gate until valid permission is recorded.
+The example command is expected to stop at the rights gate until valid permission is recorded. Source and output paths must remain inside the manifest directory; the clipper refuses path traversal and refuses to overwrite the source. It checks that FFmpeg produced a non-empty output file.
 
-## Cost and safety rules
+## Verification status\n\nThe isolated CI suite includes tests for all seven story-family selections and four locale payloads. Clipper execution is tested with a mocked FFmpeg process, including output-file validation and path traversal rejection. This does not yet prove that a real FFmpeg binary can render a real MP4; that requires a separate integration test with an actual licensed sample file and FFmpeg installed.\n\n## Cost and safety rules
 
 No paid APIs, subscriptions, proxies, or hosting. No paid actions or expenses without explicit user approval. Do not fetch or process source footage before the rights gate passes. Keep this experiment isolated; never merge into `main` without explicit approval.
 
@@ -86,4 +86,4 @@ Supported language settings: Italian (`it`), English (`en`), German (`de`), Hind
 
 `clipping_factory/original_brief.py` converts a discovered metadata candidate into a new story seed. It classifies broad horror motifs and produces an original multilingual concept brief for Italian, English, German, and Hindi. It carries an optional `Inspired by @handle` credit when creator metadata is available.
 
-This is deliberately not a video downloader, transcript copier, or automatic translation of someone else's script. The current proof uses a starter concept template and does not yet generate a complete story or finished video. Human review is still needed to ensure the new story is sufficiently distinct and that any attribution is accurate. The inspiration credit does not grant reuse rights.
+This is deliberately not a video downloader, transcript copier, or automatic translation of someone else's script. The current generator selects one of seven independently authored story families from broad metadata motifs (forbidden rule, identity mystery, time anomaly, haunted place, creature threat, town secret, or psychological mystery). Each family has authored Italian, English, German, and Hindi seed text. This is deterministic template selection, not an LLM, not dynamic translation, and not a complete screenplay. Human review is still needed to ensure the new story is sufficiently distinct and that any attribution is accurate. The inspiration credit does not grant reuse rights.
