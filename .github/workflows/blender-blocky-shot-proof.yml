@@ -1,5 +1,5 @@
 name: Blender Blocky 3D Shot Proof
-# Experimental renderer visual proof: queue every isolated branch run.
+# Experimental renderer visual proof: validate scene, motion and narration sync.
 
 on:
   push:
