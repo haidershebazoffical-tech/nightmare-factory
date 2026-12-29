@@ -102,6 +102,8 @@ def test_synthesizes_each_utterance_and_measures_wav(monkeypatch, tmp_path):
     cues = json.loads((output / "word_cues.json").read_text(encoding="utf-8"))
     assert cues["timing_source"] == "estimated_within_measured_utterances"
     assert all(cue["timing_source"].startswith("estimated") for cue in cues["cues"])
+    assert "Daniel:" not in [cue["word"] for cue in cues["cues"]]
+    assert "Daniel: I heard something." in (output / "subtitles.srt").read_text(encoding="utf-8")
 
 
 def test_unapproved_voice_is_blocked_before_synthesis(monkeypatch, tmp_path):
