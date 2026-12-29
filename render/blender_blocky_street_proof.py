@@ -307,6 +307,17 @@ def main():
     frames_dir.mkdir(parents=True, exist_ok=True)
     end_frame = int(round(args.seconds * args.fps))
     scene = build_scene(args.fps, end_frame)
+    # Runtime QA: the face points toward -Y, so a forward walk must decrease Y.
+    mara = bpy.data.objects.get("Mara_character_root")
+    scene.frame_set(1)
+    start_y = mara.location.y
+    scene.frame_set(end_frame)
+    end_y = mara.location.y
+    if not end_y < start_y:
+        raise RuntimeError(
+            f"Forward-walk QA failed: Mara must move toward -Y; start={start_y}, end={end_y}"
+        )
+    print(f"FORWARD_WALK_QA_PASS start_y={start_y:.3f} end_y={end_y:.3f}", flush=True)
     scene.render.resolution_x = args.width
     scene.render.resolution_y = args.height
     scene.render.filepath = str(frames_dir / "frame_")
