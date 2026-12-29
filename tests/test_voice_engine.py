@@ -154,3 +154,24 @@ def test_invalid_pause_is_rejected(tmp_path):
     config = setup_voice(tmp_path)
     with pytest.raises(ValueError, match="pause_ms"):
         synthesize_screenplay(screenplay(), config, tmp_path / "out", pause_ms=3000)
+
+
+def test_model_card_license_must_match_reviewed_configuration(monkeypatch, tmp_path):
+    config = setup_voice(tmp_path)
+    card = Path(config["languages"]["en"]["narrator"]["model_card"])
+    card.write_text("Dataset license: CC-BY-4.0", encoding="utf-8")
+    config["languages"]["en"]["narrator"]["dataset_license"] = "CC0"
+    fake_piper(monkeypatch)
+    with pytest.raises(ValueError, match="does not match"):
+        synthesize_screenplay(screenplay(), config, tmp_path / "out")
+
+
+def test_cc_by_voice_requires_attribution(monkeypatch, tmp_path):
+    config = setup_voice(tmp_path)
+    card = Path(config["languages"]["en"]["narrator"]["model_card"])
+    card.write_text("Dataset license: CC-BY-4.0", encoding="utf-8")
+    config["languages"]["en"]["narrator"]["dataset_license"] = "CC-BY-4.0"
+    config["languages"]["en"]["narrator"]["attribution"] = ""
+    fake_piper(monkeypatch)
+    with pytest.raises(ValueError, match="needs attribution"):
+        synthesize_screenplay(screenplay(), config, tmp_path / "out")
