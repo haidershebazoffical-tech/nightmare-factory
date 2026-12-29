@@ -615,6 +615,21 @@ def main():
                 f"size={face_width:.3f}x{face_height:.3f}, center={center_x:.3f},{center_y:.3f}"
             )
     print("FACE_FRAMING_QA_PASS: protagonist face remains readable in portrait composition", flush=True)
+    # Keep the watcher visibly inside frame as a second readable story subject.
+    watcher_body = bpy.data.objects.get("Watcher torso")
+    for check_frame in (1, max(1, end_frame // 2), end_frame):
+        scene.frame_set(check_frame)
+        bpy.context.view_layer.update()
+        projected = [world_to_camera_view(scene, camera_check, watcher_body.matrix_world @ Vector(corner))
+                     for corner in watcher_body.bound_box]
+        min_x, max_x = min(p.x for p in projected), max(p.x for p in projected)
+        min_y, max_y = min(p.y for p in projected), max(p.y for p in projected)
+        if max_x < 0.03 or min_x > 0.62 or max_y < 0.08 or min_y > 0.96:
+            raise RuntimeError(
+                f"Watcher-framing QA failed at frame {check_frame}: "
+                f"bounds={min_x:.3f},{min_y:.3f} to {max_x:.3f},{max_y:.3f}"
+            )
+    print("WATCHER_FRAMING_QA_PASS: threat remains visible in portrait composition", flush=True)
     puddles = [obj for obj in bpy.data.objects if obj.name.startswith("Rain puddle ")]
     doorways = [obj for obj in bpy.data.objects if obj.name.startswith("Doorway recess")]
     if len(puddles) < 6 or len(doorways) < 3:
