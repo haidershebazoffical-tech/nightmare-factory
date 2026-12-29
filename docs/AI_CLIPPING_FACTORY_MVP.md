@@ -122,3 +122,20 @@ The outline remains a compact six-beat template assembly, not a finished screenp
 
 
 The ML hardening pass also makes the central twist motif-specific, rather than selecting a generic reveal that could contradict the threat mechanic. For example, a creature story now resolves around the creature's own motive; a time-anomaly story resolves through the established time loop. The classifier remains a keyword heuristic and the outline remains a template-based draft, so a human editorial pass is still required.
+
+
+## Long-form Horror Story Director v1
+
+The isolated `experiment/horror-story-director-v1` branch adds `clipping_factory/horror_story_director.py`. It expands the motif-aware outline into an 18-scene screenplay in Italian, English, German, or Hindi. Each scene includes narrator text, a separately attributed dialogue line, estimated scene timing, a Roblox-like 3D visual prompt, camera direction, character action, emotion, lighting, sound cues, and a continuity lock.
+
+The default target is 240–300 seconds. The duration is calculated from script word counts and locale-specific speaking-rate estimates; it is **not** measured from generated audio. The builder refuses a script whose estimate falls outside four to five minutes. A later voice-first step must synthesize speech, measure actual duration, retime scenes, and generate word-level subtitle timestamps.
+
+Run it with a JSON metadata candidate:
+
+```bash
+python -m clipping_factory.horror_story_director \
+  --candidate candidate.json --language en --seed episode-001 \
+  --output output/episode-en.json
+```
+
+This module is a deterministic authored-template director, not an LLM or a finished video engine. It does not synthesize voices, render animation, produce an MP4, or publish. Scene text and Hindi/German localization require editorial review. The visual prompts are renderer-neutral planning directions and still need translation into executable animation commands.
