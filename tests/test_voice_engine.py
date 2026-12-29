@@ -1,0 +1,153 @@
+import json
+import wave
+from pathlib import Path
+
+import pytest
+
+from clipping_factory.voice_engine import synthesize_screenplay
+
+
+def screenplay(language="en"):
+    return {
+        "title": "The Quiet Hall",
+        "language": language,
+        "source_url": "https://www.youtube.com/watch?v=example",
+        "inspiration_credit": "Inspired by @example",
+        "estimated_duration_seconds": 260,
+        "scenes": [
+            {
+                "scene_id": "en-scene-01",
+                "narration": "The corridor was empty.",
+                "dialogue": [{"speaker": "Daniel", "text": "I heard something."}],
+            },
+            {
+                "scene_id": "en-scene-02",
+                "narration": "Then the lights went out.",
+                "dialogue": [],
+            },
+        ],
+    }
+
+
+def setup_voice(tmp_path, language="en", status="approved"):
+    model = tmp_path / f"{language}.onnx"
+    card = tmp_path / f"{language}.MODEL_CARD"
+    model.write_bytes(b"test model placeholder")
+    card.write_text("Dataset license: CC0", encoding="utf-8")
+    config = {
+        "languages": {
+            language: {
+                "narrator": {
+                    "provider": "piper",
+                    "model_path": str(model),
+                    "model_card": str(card),
+                    "commercial_status": status,
+                    "attribution": "",
+                },
+                "dialogue": {
+                    "provider": "piper",
+                    "model_path": str(model),
+                    "model_card": str(card),
+                    "commercial_status": status,
+                    "attribution": "",
+                },
+            }
+        }
+    }
+    return config
+
+
+def fake_piper(monkeypatch, seconds=1.0, sample_rate=22050):
+    calls = []
+
+    def run(command, input, text, capture_output, check):
+        calls.append((command, input))
+        output = Path(command[command.index("--output_file") + 1])
+        with wave.open(str(output), "wb") as wav:
+            wav.setnchannels(1)
+            wav.setsampwidth(2)
+            wav.setframerate(sample_rate)
+            wav.writeframes(b"\x00\x00" * int(seconds * sample_rate))
+        class Result:
+            returncode = 0
+            stdout = ""
+            stderr = ""
+        return Result()
+
+    monkeypatch.setattr("clipping_factory.voice_engine.subprocess.run", run)
+    return calls
+
+
+def test_synthesizes_each_utterance_and_measures_wav(monkeypatch, tmp_path):
+    config = setup_voice(tmp_path)
+    calls = fake_piper(monkeypatch, seconds=1.25)
+    output = tmp_path / "voice-output"
+
+    result = synthesize_screenplay(screenplay(), config, output, pause_ms=100)
+
+    assert len(calls) == 3
+    assert result["segment_count"] == 3
+    assert result["measured_audio_duration_seconds"] == 3.75
+    assert result["timing_mode"] == "utterance_durations_measured_word_boundaries_estimated"
+    assert result["segments"][0]["measured_duration_seconds"] == 1.25
+    assert result["segments"][0]["sample_rate_hz"] == 22050
+    assert (output / "voice_manifest.json").is_file()
+    assert (output / "subtitles.srt").read_text(encoding="utf-8").count("-->") == 3
+    cues = json.loads((output / "word_cues.json").read_text(encoding="utf-8"))
+    assert cues["timing_source"] == "estimated_within_measured_utterances"
+    assert all(cue["timing_source"].startswith("estimated") for cue in cues["cues"])
+
+
+def test_unapproved_voice_is_blocked_before_synthesis(monkeypatch, tmp_path):
+    config = setup_voice(tmp_path, status="unverified")
+    calls = fake_piper(monkeypatch)
+    with pytest.raises(ValueError, match="not approved"):
+        synthesize_screenplay(screenplay(), config, tmp_path / "out")
+    assert calls == []
+
+
+def test_restricted_hindi_voice_is_blocked(monkeypatch, tmp_path):
+    config = setup_voice(tmp_path, language="hi", status="restricted")
+    calls = fake_piper(monkeypatch)
+    with pytest.raises(ValueError, match="not approved"):
+        synthesize_screenplay(screenplay("hi"), config, tmp_path / "out")
+    assert calls == []
+
+
+def test_missing_model_card_is_blocked(monkeypatch, tmp_path):
+    config = setup_voice(tmp_path)
+    Path(config["languages"]["en"]["narrator"]["model_card"]).unlink()
+    with pytest.raises(FileNotFoundError):
+        synthesize_screenplay(screenplay(), config, tmp_path / "out")
+
+
+def test_unsafe_scene_id_is_rejected(tmp_path):
+    data = screenplay()
+    data["scenes"][0]["scene_id"] = "../../escape"
+    config = setup_voice(tmp_path)
+    with pytest.raises(ValueError, match="unsafe scene id"):
+        synthesize_screenplay(data, config, tmp_path / "out")
+
+
+def test_empty_wav_output_is_rejected(monkeypatch, tmp_path):
+    config = setup_voice(tmp_path)
+
+    def no_output(command, input, text, capture_output, check):
+        return None
+
+    monkeypatch.setattr("clipping_factory.voice_engine.subprocess.run", no_output)
+    with pytest.raises(RuntimeError, match="did not create audio"):
+        synthesize_screenplay(screenplay(), config, tmp_path / "out")
+
+
+def test_zero_pause_is_valid_and_duration_excludes_final_gap(monkeypatch, tmp_path):
+    config = setup_voice(tmp_path)
+    fake_piper(monkeypatch, seconds=0.5)
+    result = synthesize_screenplay(screenplay(), config, tmp_path / "out", pause_ms=0)
+    assert result["measured_audio_duration_seconds"] == 1.5
+
+
+def test_invalid_pause_is_rejected(tmp_path):
+    config = setup_voice(tmp_path)
+    with pytest.raises(ValueError, match="pause_ms"):
+        synthesize_screenplay(screenplay(), config, tmp_path / "out", pause_ms=3000)
