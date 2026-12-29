@@ -82,7 +82,7 @@ def test_story_danger_is_specific_to_detected_motif():
     outline = build_story_outline(creature)
     for lang in ("it", "en", "de", "hi"):
         text = outline["languages"][lang]["beats"][2]["text"].casefold()
-        assert outline["languages"][lang]["danger"] in text
+        assert outline["languages"][lang]["danger"].casefold() in text
         assert outline["languages"][lang]["danger"] == __import__(
             "clipping_factory.story_builder", fromlist=["MOTIF_DANGERS"]
         ).MOTIF_DANGERS["creature_threat"][lang]
