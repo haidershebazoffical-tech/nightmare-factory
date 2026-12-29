@@ -1,0 +1,91 @@
+name: visual job adapter smoke
+
+on:
+  push:
+    branches:
+      - experiment/episode-visual-job-adapter
+    paths:
+      - ".github/workflows/visual-job-adapter-smoke.yml"
+      - "clipping_factory/visual_job_adapter.py"
+      - "cinematic_director.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: visual-job-adapter-smoke
+  cancel-in-progress: true
+
+jobs:
+  build-measured-episode-visual-job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout isolated adapter branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download verified full-episode English audio artifact
+        run: |
+          mkdir -p audio-pilot
+          gh run download 52444064559 \
+            --repo "$GITHUB_REPOSITORY" \
+            --name nightmare-factory-full-episode-audio-pilot \
+            --dir audio-pilot
+          test -s audio-pilot/episode_manifest.json
+          test -s audio-pilot/audio/word_cues.json
+
+      - name: Build and validate 144-shot visual job
+        run: |
+          mkdir -p out
+          python -m clipping_factory.visual_job_adapter \
+            --episode-manifest audio-pilot/episode_manifest.json \
+            --word-cues audio-pilot/audio/word_cues.json \
+            --output out/visual-job.json \
+            --cuts-per-scene 8 \
+            --fps 24
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          job = json.loads(Path("out/visual-job.json").read_text(encoding="utf-8"))
+          assert job["shot_count"] == 144, job["shot_count"]
+          assert len(job["shots"]) == 144
+          assert job["format"] == "youtube_longform_16_9", job["format"]
+          assert job["render_target"]["aspect_ratio"] == "16:9"
+          assert job["fps"] == 24
+          assert job["timing_mode"] == "measured_voice"
+          assert abs(job["duration_seconds"] - 241.305) < 0.1
+          assert len(job["word_cues"]) == 659, len(job["word_cues"])
+          assert job["audio"]["word_cues_embedded"] is True
+          assert job["source_footage_downloaded"] is False
+          assert job["published"] is False
+          assert job["shots"][0]["start"] == 0.0
+          assert abs(job["shots"][-1]["end"] - 241.305) < 0.1
+          summary = {
+              "shots": job["shot_count"],
+              "duration_seconds": job["duration_seconds"],
+              "format": job["format"],
+              "fps": job["fps"],
+              "word_cues": len(job["word_cues"]),
+              "timing_mode": job["timing_mode"],
+              "published": job["published"],
+          }
+          Path("out/summary.json").write_text(json.dumps(summary, indent=2))
+          print("VISUAL_JOB_ADAPTER_PASS", json.dumps(summary))
+          PY
+
+      - name: Upload visual job manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightmare-factory-visual-job-adapter-smoke
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
