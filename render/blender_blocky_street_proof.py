@@ -159,10 +159,21 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
     cube("Mara_fringe_left", (-0.19, -0.285, 0.51), (0.23, 0.08, 0.22), hair, head)
     cube("Mara_fringe_right", (0.08, -0.29, 0.52), (0.22, 0.08, 0.18), hair, head)
     # Face details sit on the camera-facing (-Y) plane.
-    for x in (-0.15, 0.15):
+    for eye_index, x in enumerate((-0.15, 0.15)):
         cube("Mara_eye_white", (x, -0.302, 0.32), (0.085, 0.025, 0.09), white, head)
         cube("Mara_pupil", (x, -0.321, 0.32), (0.035, 0.018, 0.055), dark, head)
         cube("Mara_brow", (x, -0.315, 0.42), (0.12, 0.025, 0.035), hair, head)
+        # Brief eyelid closures add readable fear/blink performance in close-up.
+        eyelid = cube(f"Mara_{eye_index}_upper_eyelid", (x, -0.337, 0.365),
+                      (0.095, 0.022, 0.018), skin, head)
+        for blink_frame in (int(fps * 1.35), int(fps * 4.65)):
+            eyelid.scale.z = 0.08
+            eyelid.keyframe_insert(data_path="scale", index=2, frame=max(1, blink_frame - 1))
+            eyelid.scale.z = 4.0
+            eyelid.keyframe_insert(data_path="scale", index=2, frame=blink_frame)
+            eyelid.keyframe_insert(data_path="scale", index=2, frame=blink_frame + 1)
+            eyelid.scale.z = 0.08
+            eyelid.keyframe_insert(data_path="scale", index=2, frame=min(end_frame, blink_frame + 2))
     # A true mouth cavity plus a hinged lower jaw reads clearly at portrait-video scale.
     mouth = cube("Mara_mouth", (0, -0.309, 0.15), (0.17, 0.035, 0.105), dark, head)
     tongue_mat = material("Mara mouth inner warm tone", (0.34, 0.035, 0.045), 0.82)
@@ -536,6 +547,12 @@ def main():
     ) else None
     if not eye_action or not eye_action.fcurves:
         raise RuntimeError("Watcher eye-flare QA failed: missing animated emission strength")
+    for eye_index in (0, 1):
+        lid = bpy.data.objects.get(f"Mara_{eye_index}_upper_eyelid")
+        lid_action = lid.animation_data.action if lid and lid.animation_data else None
+        if not lid_action or not any(curve.data_path == "scale" and curve.array_index == 2
+                                     for curve in lid_action.fcurves):
+            raise RuntimeError(f"Facial performance QA failed: eyelid {eye_index} has no blink animation")
     mouth_obj = bpy.data.objects.get("Mara_mouth")
     mouth_action = mouth_obj.animation_data.action if mouth_obj and mouth_obj.animation_data else None
     mouth_scale_curve = next(
