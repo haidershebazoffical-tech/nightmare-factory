@@ -463,6 +463,9 @@ def build_scene(fps, end_frame, audio_path=None):
     add_area("Cool moon key", (-4.5, -3.0, 7.5), (0, 1, 0.8), 900, (0.34, 0.48, 0.78), 7.0)
     add_area("Soft front fill", (0.0, -7.0, 4.5), (0, -3.0, 1.2), 1100, (0.52, 0.66, 0.92), 6.0)
     add_area("Rear rim", (0, 7.0, 5.5), (0, -1, 1.5), 650, (0.9, 0.22, 0.10), 4.0)
+    # A narrow cold rim separates the watcher silhouette from the dark alley.
+    add_area("Watcher cold rim", (3.4, 1.8, 3.8), (0.95, -0.2, 1.25),
+             420, (0.22, 0.48, 0.95), 2.2)
 
     world = bpy.data.worlds.new("Blue midnight world")
     world.use_nodes = True
