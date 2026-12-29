@@ -32,8 +32,10 @@ def test_noncommercial_permission_is_rejected():
 
 
 def test_unlisted_platform_is_rejected():
+    record = approved_record()
+    record["allowed_platforms"] = ["tiktok"]
     with pytest.raises(RightsError, match="not explicitly permitted"):
-        validate_rights(approved_record(), "instagram_reels", date(2026, 12, 29)) if False else validate_rights({**approved_record(), "allowed_platforms": ["tiktok"]}, "instagram_reels", date(2026, 12, 29))
+        validate_rights(record, "instagram_reels", date(2026, 12, 29))
 
 
 def test_expired_permission_is_rejected():
