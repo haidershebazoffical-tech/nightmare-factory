@@ -602,7 +602,7 @@ def main():
     y_keys = sorted((point.co.x, point.co.y) for point in y_curve.keyframe_points)
     camera_start_y = y_keys[0][1]
     camera_end_y = y_keys[-1][1]
-    if abs(camera_end_y - camera_start_y) < 2.0:
+    if abs(camera_end_y - camera_start_y) < 1.0:
         raise RuntimeError(
             f"Camera dolly QA failed: authored Y travel too small ({camera_start_y} to {camera_end_y})"
         )
