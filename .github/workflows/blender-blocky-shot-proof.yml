@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - experiment/blender-blocky-shot-proof
+      - experiment/blender-cinematic-rain-pass
     paths:
       - "render/**"
       - ".github/workflows/blender-blocky-shot-proof.yml"
