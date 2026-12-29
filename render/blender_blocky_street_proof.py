@@ -148,7 +148,17 @@ def add_rain(fps, end_frame):
 
 def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent, audio_path=None):
     root = empty("Mara_character_root", (0, -4.5, 0))
-    cube("Mara_torso_jacket", (0, 0, 1.38), (0.72, 0.42, 0.92), jacket, root, 0.055)
+    torso = cube("Mara_torso_jacket", (0, 0, 1.38), (0.72, 0.42, 0.92), jacket, root, 0.055)
+    # Subtle breathing, then a short recoil when Mara notices the watcher.
+    for frame, breath, lean in (
+        (1, 1.000, 0.00), (int(fps * 1.5), 1.018, -0.015),
+        (int(fps * 2.5), 1.000, 0.00), (int(fps * 3.0), 0.982, 0.055),
+        (int(fps * 3.7), 1.012, -0.025), (end_frame, 1.000, 0.00)
+    ):
+        torso.scale.z = breath
+        torso.rotation_euler[0] = lean
+        torso.keyframe_insert(data_path="scale", index=2, frame=frame)
+        torso.keyframe_insert(data_path="rotation_euler", index=0, frame=frame)
     cube("Mara_scarf", (0, -0.235, 1.73), (0.48, 0.055, 0.13), accent, root, 0.018)
     cube("Mara_neck", (0, 0, 1.93), (0.22, 0.22, 0.18), skin, root)
     # Build the head directly under its pivot; no post-parenting transform offsets.
@@ -568,6 +578,10 @@ def main():
         if not lid_action or not any(curve.data_path == "scale" and curve.array_index == 2
                                      for curve in lid_action.fcurves):
             raise RuntimeError(f"Facial performance QA failed: eyelid {eye_index} has no blink animation")
+    torso = bpy.data.objects.get("Mara_torso_jacket")
+    torso_action = torso.animation_data.action if torso and torso.animation_data else None
+    if not torso_action or not any(curve.data_path == "scale" for curve in torso_action.fcurves):
+        raise RuntimeError("Body-acting QA failed: protagonist breathing/recoil animation is missing")
     for brow_index in (0, 1):
         brow = bpy.data.objects.get(f"Mara_{brow_index}_brow")
         brow_action = brow.animation_data.action if brow and brow.animation_data else None
