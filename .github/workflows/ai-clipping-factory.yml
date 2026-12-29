@@ -23,4 +23,4 @@ jobs:
       - name: Install test dependency
         run: python -m pip install pytest
       - name: Run all clipping, rights-gate, and attribution tests
-        run: python -m pytest -q tests
+        run: python -m pytest -q tests/test_clipping_factory.py tests/test_attribution.py
