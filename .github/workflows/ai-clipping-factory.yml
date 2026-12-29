@@ -1,5 +1,5 @@
 name: AI Clipping Factory MVP
-# Isolated ML story-engine validation branch; includes locale and motif-coherence regressions
+# Experimental long-form Horror Story Director and clipping factory regression suite
 
 on:
   push:
