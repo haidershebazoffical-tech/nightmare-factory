@@ -70,4 +70,4 @@ No paid API, subscription, or cloud TTS service is introduced. Model downloads a
 
 ## Real TTS smoke test
 
-The existing GitHub Actions workflow includes a `voice-smoke` job on this isolated branch. It downloads the three Piper voices above and the Kokoro-82M model card, installs the open-source CPU runtimes, and synthesizes two utterances in each of the four languages. WAVs are uploaded as the `voice-engine-v1-real-tts-smoke` artifact. The unit-test job separately uses a mocked Piper/Kokoro runtime to validate edge cases quickly.
+The existing GitHub Actions workflow includes a `voice-smoke` job on this isolated branch. It installs CPU-only PyTorch (no CUDA toolkit), downloads the three Piper voices above and the Kokoro-82M model card, then synthesizes two utterances in each of the four languages. The Kokoro adapter disables Hugging Face telemetry and pins the model repository ID. WAVs are uploaded as the `voice-engine-v1-real-tts-smoke` artifact. The unit-test job separately uses a mocked Piper/Kokoro runtime to validate edge cases quickly.
