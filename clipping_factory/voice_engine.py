@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import array
 import json
+import os
 import re
 import subprocess
 import wave
@@ -255,11 +256,14 @@ def _synthesize_kokoro(text: str, voice: dict[str, Any], output_path: Path,
     """Generate one Kokoro utterance and write mono 24 kHz PCM WAV."""
     key = (voice["lang_code"], voice["voice_id"])
     if key not in pipelines:
+        os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
         try:
             from kokoro import KPipeline
         except ImportError as exc:
             raise RuntimeError("Kokoro provider selected; install the 'kokoro' package first") from exc
-        pipelines[key] = KPipeline(lang_code=voice["lang_code"])
+        pipelines[key] = KPipeline(
+            lang_code=voice["lang_code"], repo_id="hexgrad/Kokoro-82M"
+        )
     samples = array.array("h")
     for _graphemes, _phonemes, audio in pipelines[key](text, voice=voice["voice_id"]):
         if hasattr(audio, "detach"):
