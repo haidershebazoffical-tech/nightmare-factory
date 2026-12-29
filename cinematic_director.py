@@ -84,6 +84,14 @@ def build_cinematic_manifest(story: dict, cuts_per_scene: int = 8,
             cut_end = start + span * (cut_index + 1) / cuts_per_scene
             direction = SHOT_DIRECTIONS[(cut_index + scene_index - 1) % len(SHOT_DIRECTIONS)]
             action = ACTION_BEATS[(cut_index + scene_index - 1) % len(ACTION_BEATS)]
+            scene_action = str(scene.get("character_action", "")).strip()
+            scene_sound = scene.get("sound_cues", scene.get("sound_cue"))
+            if isinstance(scene_sound, list):
+                sound_cue = scene_sound[cut_index % len(scene_sound)] if scene_sound else "low room tone"
+            elif scene_sound:
+                sound_cue = str(scene_sound)
+            else:
+                sound_cue = ["low room tone", "single distant impact", "phone vibration", "short tension riser"][cut_index % 4]
             shot = {
                 "shot_id": f"{language}-s{scene_index:02d}-c{cut_index + 1:02d}",
                 "scene_id": scene.get("scene", scene.get("scene_number", scene_index)),
@@ -95,16 +103,16 @@ def build_cinematic_manifest(story: dict, cuts_per_scene: int = 8,
                 "voice_scene_ref": f"{language}-scene-{scene_index:02d}",
                 "visual_prompt": visual,
                 "shot_type": direction[0],
-                "camera": direction[1],
-                "camera_motion": direction[2],
+                "camera": scene.get("camera", direction[1]) if cut_index == 0 else direction[1],
+                "camera_motion": scene.get("camera_motion", direction[2]) if cut_index == 0 else direction[2],
                 "camera_instruction": direction[3],
                 "subject": direction[4],
-                "character_action": action,
-                "emotion": EMOTIONS[min(cut_index, len(EMOTIONS) - 1)],
-                "environment_action": "Keep the same room layout, prop positions and screen direction within this scene.",
-                "lighting": LIGHTING[(scene_index + cut_index - 2) % len(LIGHTING)],
-                "sound_cue": ["low room tone", "single distant impact", "phone vibration", "short tension riser"][cut_index % 4],
-                "continuity_id": f"{language}-scene-{scene_index:02d}",
+                "character_action": scene_action or action,
+                "emotion": scene.get("emotion", EMOTIONS[min(cut_index, len(EMOTIONS) - 1)]),
+                "environment_action": scene.get("environment_action", "Keep the same room layout, prop positions and screen direction within this scene."),
+                "lighting": scene.get("lighting", LIGHTING[(scene_index + cut_index - 2) % len(LIGHTING)]),
+                "sound_cue": sound_cue,
+                "continuity_id": scene.get("continuity_id", f"{language}-scene-{scene_index:02d}"),
                 "character_lock": scene.get("character_lock", "Keep the same blocky protagonist avatar, face, hair, outfit, body proportions and colors in every shot."),
                 "style_lock": "Polished Roblox-like 3D machinima; fully modeled blocky characters and environments; readable physical animation; no slideshow, no 2D illustration, no photoreal humans.",
                 "negative_rules": ["no floating props", "no duplicated characters", "no clipping through floor or furniture", "no unexplained teleporting", "no camera jump that breaks screen direction"],
