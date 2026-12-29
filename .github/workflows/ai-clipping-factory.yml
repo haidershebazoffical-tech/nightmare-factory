@@ -7,6 +7,7 @@ on:
       - experiment/ai-clipping-factory-ml
       - experiment/ai-clipping-factory-integration
       - experiment/ai-clipping-factory-story-engine
+      - experiment/ai-clipping-factory-story-engine-ml
     paths:
       - 'clipping_factory/**'
       - 'tests/**'
