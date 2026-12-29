@@ -332,7 +332,7 @@ def build_scene(fps, end_frame, audio_path=None):
     for side in (-1, 1):
         for index, y in enumerate((2.5, 10.5, 18.5)):
             height = 6.0 + (index % 2) * 1.2
-            x = side * (4.25 if side == 1 else 4.95)
+            x = side * (3.5 if side == 1 else 4.95)
             facade = building_a if (index + (side == 1)) % 2 == 0 else building_b
             cube("Townhouse facade", (x, y, height / 2), (4.0, 7.5, height), facade, bevel=0.035)
             front_y = y - 3.78
@@ -343,7 +343,7 @@ def build_scene(fps, end_frame, audio_path=None):
                     is_target = side == 1 and index == 0 and floor == 1 and window_index == 0
                     if is_target:
                         # Pull the waking window toward the road so it reads in the portrait camera.
-                        wx = 3.0
+                        wx = 1.6
                     pane = cube("Target lit window" if is_target else "Dark townhouse window",
                                 (wx, front_y - 0.045, z), (1.02, 0.075, 1.18),
                                 window_on if is_target else window_off, bevel=0.025)
@@ -544,11 +544,11 @@ def build_scene(fps, end_frame, audio_path=None):
     scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.compression = 20
     scene.render.use_file_extension = True
-    scene.camera.data.lens = 44
+    scene.camera.data.lens = 40
     scene.camera.data.keyframe_insert(data_path="lens", frame=1)
-    scene.camera.data.lens = 52
+    scene.camera.data.lens = 48
     scene.camera.data.keyframe_insert(data_path="lens", frame=int(fps * 3.0))
-    scene.camera.data.lens = 60
+    scene.camera.data.lens = 56
     scene.camera.data.keyframe_insert(data_path="lens", frame=end_frame)
     scene.render.filepath = "//frames/frame_"
     # Keep compositor disabled for fast, deterministic CPU rendering.
