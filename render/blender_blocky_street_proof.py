@@ -2,6 +2,7 @@
 import argparse
 import math
 import os
+import random
 import sys
 from pathlib import Path
 
@@ -83,6 +84,33 @@ def animate_walk(pivot, phase, amplitude, fps, end_frame, axis="X"):
         angle = math.sin((frame / fps) * math.tau * 1.25 + phase) * amplitude
         pivot.rotation_euler[idx] = angle
         pivot.keyframe_insert(data_path=data_path, index=idx, frame=frame)
+
+
+
+def add_rain(fps, end_frame):
+    """Add lightweight animated rain streaks for visible depth and motion."""
+    random.seed(41)
+    rain_mat, _ = emission_material("Cool rain streaks", (0.28, 0.42, 0.58), 0.42)
+    for index in range(54):
+        x = random.uniform(-3.7, 3.7)
+        y = random.uniform(-7.0, 15.0)
+        z = random.uniform(2.0, 8.0)
+        streak = cube(
+            f"Rain streak {index:02d}",
+            (x, y, z),
+            (0.012, 0.018, random.uniform(0.20, 0.38)),
+            rain_mat,
+        )
+        streak.rotation_euler[0] = random.uniform(-0.10, 0.10)
+        streak.rotation_euler[1] = random.uniform(-0.06, 0.06)
+        streak.keyframe_insert(data_path="location", frame=1)
+        streak.location.z = z - random.uniform(2.8, 4.2)
+        streak.keyframe_insert(data_path="location", frame=end_frame)
+        action = streak.animation_data.action
+        for curve in action.fcurves:
+            for point in curve.keyframe_points:
+                point.interpolation = "LINEAR"
+
 
 
 def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent):
@@ -185,6 +213,9 @@ def build_scene(fps, end_frame):
     # Dashed centre markings recede toward the vanishing point.
     for y in range(-10, 23, 5):
         cube("Road centre dash", (0, y, 0.006), (0.075, 2.1, 0.012), trim)
+
+    # Fine rain catches the cool street lighting and adds foreground depth.
+    add_rain(fps, end_frame)
 
     # Repeating block-built facades, with a brighter target window on the right.
     for side in (-1, 1):
