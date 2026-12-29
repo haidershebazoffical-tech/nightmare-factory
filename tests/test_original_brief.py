@@ -20,7 +20,7 @@ def test_brief_does_not_repeat_source_title_or_claim_source_footage_rights():
     source = candidate("In This Town Everyone Must Sleep Before Midnight")
     brief = build_original_brief(source)
     assert source.title not in brief.premise
-    assert "do not copy source" in brief.originality_note.lower()
+    assert "never copy source" in brief.originality_note.lower()
 
 
 @pytest.mark.parametrize("title,expected", [
