@@ -253,6 +253,22 @@ def build_scene(fps, end_frame):
         cube("Wet road reflection", (1.0, y, 0.012), (1.6, 0.32, 0.018),
              material(f"Reflection {y}", (0.09, 0.13, 0.19), 0.12, 0.38))
 
+    # A distant blocky watcher gives the shot a clear horror beat without obscuring Mara.
+    shadow_mat = material("Watcher silhouette", (0.006, 0.008, 0.014), 0.98)
+    watcher_root = empty("Watcher_root", (0.0, 7.0, 0.0))
+    cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
+    cube("Watcher head", (0, -0.015, 2.18), (0.62, 0.55, 0.62), shadow_mat, watcher_root)
+    for wx in (-0.15, 0.15):
+        eye_mat, eye_node = emission_material("Watcher dim red eyes", (1.0, 0.012, 0.008), 2.5)
+        cube("Watcher eye", (wx, -0.302, 2.22), (0.075, 0.025, 0.045), eye_mat, watcher_root)
+    for side, wx in (("left", -0.23), ("right", 0.23)):
+        cube(f"Watcher {side} leg", (wx, 0, 0.45), (0.25, 0.32, 0.9), shadow_mat, watcher_root)
+        cube(f"Watcher {side} arm", (wx * 2.0, 0, 1.35), (0.22, 0.30, 0.95), shadow_mat, watcher_root)
+    watcher_root.rotation_euler[2] = -0.08
+    watcher_root.keyframe_insert(data_path="rotation_euler", index=2, frame=1)
+    watcher_root.rotation_euler[2] = 0.08
+    watcher_root.keyframe_insert(data_path="rotation_euler", index=2, frame=end_frame)
+
     make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent)
 
     # Low-key cinematic lighting.
