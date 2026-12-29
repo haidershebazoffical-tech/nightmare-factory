@@ -147,7 +147,7 @@ def build_screenplay(candidate: VideoCandidate, language: str,
         raise ValueError("language must be it, en, de or hi")
     if not isinstance(variation_seed, str) or not variation_seed.strip() or len(variation_seed) > 128:
         raise ValueError("variation_seed must be a non-empty string of at most 128 characters")
-    rate = float(words_per_second or WPS[language])
+    rate = float(WPS[language] if words_per_second is None else words_per_second)
     if not 1.5 <= rate <= 4.0:
         raise ValueError("words_per_second must be between 1.5 and 4.0")
 
