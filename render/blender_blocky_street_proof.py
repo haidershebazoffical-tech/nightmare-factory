@@ -236,7 +236,7 @@ def add_area(name, location, target, energy, color, size):
     return obj
 
 
-def build_scene(fps, end_frame):
+def build_scene(fps, end_frame, audio_path=None):
     bpy.ops.object.select_all(action="SELECT")
     bpy.ops.object.delete(use_global=False)
     for datablocks in (bpy.data.materials, bpy.data.cameras, bpy.data.lights, bpy.data.curves):
@@ -411,7 +411,7 @@ def build_scene(fps, end_frame):
     watcher_root.rotation_euler[2] = 0.08
     watcher_root.keyframe_insert(data_path="rotation_euler", index=2, frame=end_frame)
 
-    make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent, args.audio)
+    make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent, audio_path)
 
     # Low-key cinematic lighting.
     add_area("Cool moon key", (-4.5, -3.0, 7.5), (0, 1, 0.8), 900, (0.34, 0.48, 0.78), 7.0)
@@ -484,7 +484,7 @@ def main():
     frames_dir = output / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
     end_frame = int(round(args.seconds * args.fps))
-    scene = build_scene(args.fps, end_frame)
+    scene = build_scene(args.fps, end_frame, args.audio)
     # Runtime QA: the face points toward -Y, so a forward walk must decrease Y.
     mara = bpy.data.objects.get("Mara_character_root")
     scene.frame_set(1)
