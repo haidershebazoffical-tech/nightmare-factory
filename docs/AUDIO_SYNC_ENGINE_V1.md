@@ -46,3 +46,16 @@ These are ASR-derived word timestamps, not phoneme-level forced alignment or gro
 ## Cost and project boundaries
 
 No paid API, subscription, GPU runner, or hosted TTS service is added. GitHub Actions standard CPU time and model downloads are subject to free-plan quotas and availability. Work remains on `experiment/audio-sync-engine-v1`; `main` is not changed or merged.
+
+## Verified smoke run
+
+GitHub Actions run [#60](https://github.com/haidershebazoffical-tech/nightmare-factory/actions/runs/52443072357) completed successfully. The regression job passed 86 tests. The real CPU smoke job synthesized and assembled four master WAVs:
+
+| Language | Master duration | Whisper word alignment |
+|---|---:|---|
+| English | 5.154 s | Accepted; transcript similarity 1.00 |
+| German | 4.434 s | Accepted; transcript similarity 1.00 |
+| Italian | 4.249 s | Accepted; transcript similarity 1.00 |
+| Hindi | 7.245 s | Safely rejected; fallback to proportional estimates |
+
+The Hindi voice synthesized and assembled correctly, but Whisper tiny returned a Latin transliteration that did not match the Devanagari script, so the similarity gate correctly rejected its word alignment. Hindi word timings in this run remain estimates; do not describe them as synchronized. All four master WAVs were verified as mono 24 kHz PCM. The artifact contains the source utterance WAVs, master tracks, SRT and alignment manifests; it expires after seven days.
