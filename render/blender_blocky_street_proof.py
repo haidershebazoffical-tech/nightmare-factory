@@ -487,6 +487,27 @@ def main():
         raise RuntimeError(
             f"Camera horizontal-centering QA failed: start={start_x_offset}, end={end_x_offset}"
         )
+    # Cinematic-animation QA: watcher limbs/head and eye-light pulse must be keyed.
+    for object_name in ("Watcher_left_leg_pivot", "Watcher_right_leg_pivot",
+                        "Watcher_left_arm_pivot", "Watcher_right_arm_pivot",
+                        "Watcher_head_pivot"):
+        animated = bpy.data.objects.get(object_name)
+        action = animated.animation_data.action if animated and animated.animation_data else None
+        if not action or not action.fcurves:
+            raise RuntimeError(f"Watcher animation QA failed: {object_name} has no animation curves")
+    eye_material = bpy.data.materials.get("Watcher dim red eyes")
+    eye_action = eye_material.node_tree.animation_data.action if (
+        eye_material and eye_material.node_tree.animation_data
+    ) else None
+    if not eye_action or not eye_action.fcurves:
+        raise RuntimeError("Watcher eye-flare QA failed: missing animated emission strength")
+    camera_check = bpy.data.objects.get("Cinematic street camera")
+    if not camera_check or not camera_check.data.dof.use_dof or not camera_check.data.dof.focus_object:
+        raise RuntimeError("Depth-of-field QA failed: camera focus is not configured")
+    puddles = [obj for obj in bpy.data.objects if obj.name.startswith("Rain puddle ")]
+    doorways = [obj for obj in bpy.data.objects if obj.name == "Doorway recess"]
+    if len(puddles) < 6 or len(doorways) < 3:
+        raise RuntimeError(f"Environment detail QA failed: puddles={len(puddles)} doorways={len(doorways)}")
     watcher = bpy.data.objects.get("Watcher_root")
     scene.frame_set(1)
     watcher_start_x = watcher.location.x
