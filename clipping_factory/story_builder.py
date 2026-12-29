@@ -6,7 +6,6 @@ It combines independently authored localized building blocks into six-beat outli
 from __future__ import annotations
 
 import hashlib
-from dataclasses import asdict, dataclass
 from typing import Any
 
 from .original_brief import build_original_brief
@@ -112,6 +111,51 @@ MOTIF_RULES = {
     }
 }
 
+MOTIF_DANGERS = {
+    "forbidden_rule": {
+        "it": "ogni violazione cancella un ricordo condiviso del protagonista",
+        "en": "each violation erases one shared memory of the protagonist",
+        "de": "jeder Regelbruch löscht eine gemeinsame Erinnerung an die Hauptfigur",
+        "hi": "हर नियम तोड़ने पर नायक की एक साझा याद मिट जाती है"
+    },
+    "identity_mystery": {
+        "it": "la copia arriva sempre qualche minuto prima e lascia indizi sulla prossima scelta",
+        "en": "the double always arrives minutes earlier and leaves clues about the hero's next choice",
+        "de": "das Doppelgänger erscheint stets Minuten früher und hinterlässt Hinweise auf die nächste Entscheidung",
+        "hi": "वह दूसरा रूप हमेशा कुछ मिनट पहले आता है और अगले फैसले का संकेत छोड़ता है"
+    },
+    "time_anomaly": {
+        "it": "a ogni salto indietro, il protagonista perde un ricordo legato a quella fermata temporale",
+        "en": "with every backward jump, the hero loses a memory tied to that point in time",
+        "de": "bei jedem Sprung zurück verliert die Hauptfigur eine Erinnerung aus diesem Zeitpunkt",
+        "hi": "हर बार समय पीछे जाने पर नायक उस पल से जुड़ी एक याद खो देता है"
+    },
+    "haunted_place": {
+        "it": "il luogo ripete la stessa notte e aggiunge ogni volta una nuova persona alla scena",
+        "en": "the place repeats the same night and adds one new person to the scene each time",
+        "de": "der Ort wiederholt dieselbe Nacht und fügt jedes Mal eine neue Person hinzu",
+        "hi": "वह जगह वही रात दोहराती है और हर बार दृश्य में एक नया व्यक्ति जोड़ देती है"
+    },
+    "creature_threat": {
+        "it": "la creatura avanza soltanto quando nessuno la guarda e si blocca appena viene osservata",
+        "en": "the creature advances only while nobody watches it and freezes as soon as someone looks",
+        "de": "das Wesen bewegt sich nur, wenn niemand hinsieht, und erstarrt sofort bei Blickkontakt",
+        "hi": "वह जीव तभी आगे बढ़ता है जब कोई उसे नहीं देखता और देखते ही रुक जाता है"
+    },
+    "town_secret": {
+        "it": "ogni mappa aggiornata rivela una stanza nuova che non esiste negli edifici reali",
+        "en": "each updated map reveals a new room that does not exist inside the real buildings",
+        "de": "jeder aktualisierte Stadtplan zeigt einen neuen Raum, den es in den echten Gebäuden nicht gibt",
+        "hi": "हर नए नक्शे में एक नया कमरा दिखता है जो असली इमारतों में मौजूद नहीं है"
+    },
+    "psychological_mystery": {
+        "it": "gli oggetti cambiano proprietario ogni volta che il protagonista dimentica un volto",
+        "en": "objects change owners whenever the hero forgets a face",
+        "de": "Gegenstände wechseln ihren Besitzer, sobald die Hauptfigur ein Gesicht vergisst",
+        "hi": "जब भी नायक कोई चेहरा भूलता है, वस्तुओं के मालिक बदल जाते हैं"
+    }
+}
+
 BEAT_NAMES = {
     "it": ["Apertura", "Indizio", "Escalation", "Confronto", "Rivelazione", "Ultima immagine"],
     "en": ["Cold open", "Clue", "Escalation", "Confrontation", "Reveal", "Final image"],
@@ -119,29 +163,16 @@ BEAT_NAMES = {
     "hi": ["शुरुआत", "सुराग", "खतरा बढ़ता है", "सामना", "खुलासा", "अंतिम दृश्य"]
 }
 
-@dataclass(frozen=True)
-class StoryOutline:
-    source_url: str
-    motif: str
-    variation_seed: str
-    title: str
-    protagonist: str
-    setting: str
-    central_clue: str
-    central_danger: str
-    twist: str
-    beats: list[dict[str, str]]
-    originality_note: str = "New outline assembled from generic horror building blocks; do not copy source footage, dialogue, characters, or distinctive plot."
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
-def _pick(options: list[str], digest: bytes, offset: int) -> str:
-    return options[int.from_bytes(digest[offset:offset + 4], "big") % len(options)]
+def _pick(options: list[str], seed_material: bytes, slot: str) -> str:
+    """Choose one localized option using an independent, stable slot digest."""
+    digest = hashlib.sha256(seed_material + b"|" + slot.encode("utf-8")).digest()
+    return options[int.from_bytes(digest[:8], "big") % len(options)]
 
 
 def build_story_outline(candidate: VideoCandidate, variation_seed: str = "default") -> dict[str, Any]:
     """Build six localized story beats; same inputs reproduce the same outline."""
+    if not isinstance(variation_seed, str) or not variation_seed.strip() or len(variation_seed) > 128:
+        raise ValueError("variation_seed must be a non-empty string of at most 128 characters")
     brief = build_original_brief(candidate)
     seed_material = (candidate.url + "|" + brief.motif + "|" + variation_seed).encode("utf-8")
     digest = hashlib.sha256(seed_material).digest()
@@ -149,22 +180,23 @@ def build_story_outline(candidate: VideoCandidate, variation_seed: str = "defaul
         "source_url": candidate.url,
         "motif": brief.motif,
         "variation_seed": variation_seed,
+        "inspiration_credit": brief.inspiration_credit,
         "originality_note": "Use only broad genre inspiration. Do not copy source footage, dialogue, characters, shot sequence, or distinctive plot.",
         "languages": {},
     }
     for lang in LOCALES:
         p = PARTS[lang]
-        hero = _pick(p["heroes"], digest, 0)
-        place = _pick(p["places"], digest, 4)
-        clue = _pick(p["clues"], digest, 8)
-        danger = _pick(p["dangers"], digest, 12)
-        reveal = _pick(p["reveals"], digest, 16)
+        hero = _pick(p["heroes"], seed_material, "hero")
+        place = _pick(p["places"], seed_material, "place")
+        clue = _pick(p["clues"], seed_material, "clue")
+        danger = MOTIF_DANGERS[brief.motif][lang]
+        reveal = _pick(p["reveals"], seed_material, "reveal")
         motif_rule = MOTIF_RULES[brief.motif][lang]
-        hook = _pick(p["hooks"], digest, 20)
-        discovery = _pick(p["discoveries"], digest, 24)
-        escalation = _pick(p["escalations"], digest, 28)
-        confrontation = _pick(p["confrontations"], digest, 0)
-        ending = _pick(p["endings"], digest, 4)
+        hook = _pick(p["hooks"], seed_material, "hook")
+        discovery = _pick(p["discoveries"], seed_material, "discovery")
+        escalation = _pick(p["escalations"], seed_material, "escalation")
+        confrontation = _pick(p["confrontations"], seed_material, "confrontation")
+        ending = _pick(p["endings"], seed_material, "ending")
         beats = [
             {"beat": BEAT_NAMES[lang][0], "text": f"{hook} {hero} si trova in {place}." if lang == "it" else
              f"{hook} {hero} is at {place}." if lang == "en" else
@@ -184,6 +216,7 @@ def build_story_outline(candidate: VideoCandidate, variation_seed: str = "defaul
         ]
         output["languages"][lang] = {
             "title": brief.languages[lang]["title"],
+            "inspiration_credit": brief.inspiration_credit,
             "protagonist": hero,
             "setting": place,
             "clue": clue,
