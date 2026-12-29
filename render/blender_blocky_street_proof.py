@@ -78,7 +78,8 @@ def empty(name, location=(0, 0, 0), parent=None):
 def animate_walk(pivot, phase, amplitude, fps, end_frame, axis="X"):
     data_path = "rotation_euler"
     idx = 0 if axis == "X" else 1
-    for frame in range(1, end_frame + 1, 6):
+    keyframe_step = max(1, int(round(fps / 4)))
+    for frame in range(1, end_frame + 1, keyframe_step):
         angle = math.sin((frame / fps) * math.tau * 1.25 + phase) * amplitude
         pivot.rotation_euler[idx] = angle
         pivot.keyframe_insert(data_path=data_path, index=idx, frame=frame)
