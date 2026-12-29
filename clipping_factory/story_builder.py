@@ -67,6 +67,51 @@ PARTS: dict[str, dict[str, list[str]]] = {
     }
 }
 
+MOTIF_RULES = {
+    "forbidden_rule": {
+        "it": "una regola viene annunciata ogni notte e infrangerla cancella una prova dell'esistenza di chi l'ha violata",
+        "en": "a new rule is announced each night, and breaking it erases one proof that the rule-breaker ever existed",
+        "de": "jede Nacht wird eine neue Regel verkündet; wer sie bricht, verliert einen Beweis seiner Existenz",
+        "hi": "हर रात नया नियम घोषित होता है; उसे तोड़ने पर उस व्यक्ति के अस्तित्व का एक सबूत मिट जाता है"
+    },
+    "identity_mystery": {
+        "it": "una seconda versione del protagonista compare nei luoghi prima del suo arrivo",
+        "en": "a second version of the hero appears in places before the hero arrives",
+        "de": "eine zweite Version der Hauptfigur taucht an Orten auf, bevor sie selbst dort ankommt",
+        "hi": "नायक का दूसरा रूप उसके पहुँचने से पहले ही अलग-अलग जगहों पर दिखाई देता है"
+    },
+    "time_anomaly": {
+        "it": "ogni volta che l'orologio torna indietro, una persona perde un ricordo",
+        "en": "whenever the clock moves backwards, one person loses a memory",
+        "de": "jedes Mal, wenn die Uhr zurückspringt, verliert eine Person eine Erinnerung",
+        "hi": "जब भी घड़ी पीछे जाती है, किसी एक व्यक्ति की एक याद मिट जाती है"
+    },
+    "haunted_place": {
+        "it": "il luogo ripete un evento passato, ma ogni notte aggiunge una persona ancora viva",
+        "en": "the location repeats an event from the past, adding one living person each night",
+        "de": "der Ort wiederholt ein Ereignis aus der Vergangenheit und fügt jede Nacht eine lebende Person hinzu",
+        "hi": "वह जगह अतीत की घटना दोहराती है और हर रात उसमें एक जीवित व्यक्ति जुड़ जाता है"
+    },
+    "creature_threat": {
+        "it": "la creatura si avvicina soltanto quando nessuno la osserva direttamente",
+        "en": "the creature moves closer only when nobody is looking directly at it",
+        "de": "das Wesen kommt nur näher, wenn niemand es direkt ansieht",
+        "hi": "वह जीव तभी पास आता है जब कोई उसे सीधे नहीं देख रहा होता"
+    },
+    "town_secret": {
+        "it": "ogni edificio nasconde una stanza che esiste soltanto sulle mappe della città",
+        "en": "every building hides a room that exists only on the town's maps",
+        "de": "jedes Gebäude verbirgt einen Raum, den es nur auf den Stadtplänen gibt",
+        "hi": "हर इमारत में एक ऐसा कमरा छिपा है जो केवल शहर के नक्शों पर मौजूद है"
+    },
+    "psychological_mystery": {
+        "it": "gli oggetti cambiano quando il protagonista smette di ricordare chi li ha posseduti",
+        "en": "objects change whenever the hero can no longer remember who owned them",
+        "de": "Gegenstände verändern sich, sobald sich die Hauptfigur nicht mehr an ihre Besitzer erinnert",
+        "hi": "जब नायक किसी वस्तु के मालिक को भूल जाता है, तो वह वस्तु बदल जाती है"
+    }
+}
+
 BEAT_NAMES = {
     "it": ["Apertura", "Indizio", "Escalation", "Confronto", "Rivelazione", "Ultima immagine"],
     "en": ["Cold open", "Clue", "Escalation", "Confrontation", "Reveal", "Final image"],
@@ -114,6 +159,7 @@ def build_story_outline(candidate: VideoCandidate, variation_seed: str = "defaul
         clue = _pick(p["clues"], digest, 8)
         danger = _pick(p["dangers"], digest, 12)
         reveal = _pick(p["reveals"], digest, 16)
+        motif_rule = MOTIF_RULES[brief.motif][lang]
         hook = _pick(p["hooks"], digest, 20)
         discovery = _pick(p["discoveries"], digest, 24)
         escalation = _pick(p["escalations"], digest, 28)
@@ -128,10 +174,10 @@ def build_story_outline(candidate: VideoCandidate, variation_seed: str = "defaul
              f"{discovery} The clue is: {clue}." if lang == "en" else
              f"{discovery} Der Hinweis lautet: {clue}." if lang == "de" else
              f"{discovery} सुराग है: {clue}।"},
-            {"beat": BEAT_NAMES[lang][2], "text": f"{escalation} La minaccia segue questa regola: {danger}." if lang == "it" else
-             f"{escalation} The threat follows this rule: {danger}." if lang == "en" else
-             f"{escalation} Die Bedrohung folgt dieser Regel: {danger}." if lang == "de" else
-             f"{escalation} खतरा इस नियम का पालन करता है: {danger}।"},
+            {"beat": BEAT_NAMES[lang][2], "text": f"{escalation} La regola del fenomeno è: {motif_rule}. {danger}." if lang == "it" else
+             f"{escalation} The phenomenon follows this rule: {motif_rule}. {danger}." if lang == "en" else
+             f"{escalation} Das Phänomen folgt dieser Regel: {motif_rule}. {danger}." if lang == "de" else
+             f"{escalation} इस घटना का नियम है: {motif_rule}। {danger}।"},
             {"beat": BEAT_NAMES[lang][3], "text": confrontation},
             {"beat": BEAT_NAMES[lang][4], "text": reveal},
             {"beat": BEAT_NAMES[lang][5], "text": ending},
@@ -142,6 +188,7 @@ def build_story_outline(candidate: VideoCandidate, variation_seed: str = "defaul
             "setting": place,
             "clue": clue,
             "danger": danger,
+            "motif_rule": motif_rule,
             "twist": reveal,
             "beats": beats,
         }
