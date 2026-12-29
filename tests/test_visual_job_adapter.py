@@ -55,6 +55,16 @@ class VisualJobAdapterTests(unittest.TestCase):
         self.assertEqual("Mara: same blocky avatar, dark hair and teal jacket in every shot.", job["shots"][0]["character_lock"])
         self.assertEqual([], validate_visual_job(job))
 
+    def test_accepts_all_four_channel_languages(self):
+        for language in ("it", "en", "de", "hi"):
+            with self.subTest(language=language):
+                episode = sample_episode()
+                episode["language"] = language
+                job = build_visual_job(episode)
+                self.assertEqual(language, job["language"])
+                self.assertEqual(144, job["shot_count"])
+                self.assertEqual([], validate_visual_job(job))
+
     def test_preserves_vertical_short_format_when_requested(self):
         episode = sample_episode()
         episode["format"] = "vertical_9_16"
