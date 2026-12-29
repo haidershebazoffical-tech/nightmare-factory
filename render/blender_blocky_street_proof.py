@@ -332,9 +332,10 @@ def build_scene(fps, end_frame, audio_path=None):
     for side in (-1, 1):
         for index, y in enumerate((2.5, 10.5, 18.5)):
             height = 6.0 + (index % 2) * 1.2
-            x = side * (3.5 if side == 1 else 4.95)
+            x = side * (3.3 if side == 1 else 4.95)
             facade = building_a if (index + (side == 1)) % 2 == 0 else building_b
-            cube("Townhouse facade", (x, y, height / 2), (4.0, 7.5, height), facade, bevel=0.035)
+            facade_width = 3.6 if side == 1 else 4.0
+            cube("Townhouse facade", (x, y, height / 2), (facade_width, 7.5, height), facade, bevel=0.035)
             front_y = y - 3.78
             for floor in range(2):
                 z = 2.0 + floor * 2.25
@@ -343,19 +344,20 @@ def build_scene(fps, end_frame, audio_path=None):
                     is_target = side == 1 and index == 0 and floor == 1 and window_index == 0
                     if is_target:
                         # Pull the waking window toward the road so it reads in the portrait camera.
-                        wx = 1.6
+                        wx = 1.8
+                        z = 3.55
                     pane = cube("Target lit window" if is_target else "Dark townhouse window",
-                                (wx, front_y - 0.045, z), (1.02, 0.075, 1.18),
+                                (wx, front_y - 0.045, z), (0.62, 0.075, 0.72),
                                 window_on if is_target else window_off, bevel=0.025)
                     if is_target:
-                        cube("Target window left frame", (wx - 0.57, front_y - 0.09, z),
-                             (0.09, 0.09, 1.35), trim)
-                        cube("Target window right frame", (wx + 0.57, front_y - 0.09, z),
-                             (0.09, 0.09, 1.35), trim)
-                        cube("Target window upper frame", (wx, front_y - 0.09, z + 0.66),
-                             (1.23, 0.09, 0.09), trim)
-                        cube("Target window lower frame", (wx, front_y - 0.09, z - 0.66),
-                             (1.23, 0.09, 0.09), trim)
+                        cube("Target window left frame", (wx - 0.36, front_y - 0.09, z),
+                             (0.08, 0.09, 0.86), trim)
+                        cube("Target window right frame", (wx + 0.36, front_y - 0.09, z),
+                             (0.08, 0.09, 0.86), trim)
+                        cube("Target window upper frame", (wx, front_y - 0.09, z + 0.42),
+                             (0.78, 0.09, 0.08), trim)
+                        cube("Target window lower frame", (wx, front_y - 0.09, z - 0.42),
+                             (0.78, 0.09, 0.08), trim)
                         window_emit.inputs["Strength"].default_value = 0.0
                         window_emit.inputs["Strength"].keyframe_insert("default_value", frame=1)
                         window_emit.inputs["Strength"].default_value = 6.0
