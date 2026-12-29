@@ -81,3 +81,4 @@ def test_real_ffmpeg_creates_vertical_h264_aac_mp4(tmp_path: Path) -> None:
     assert (video["width"], video["height"]) == (1080, 1920)
     assert audio["codec_name"] == "aac"
     assert 11.5 <= duration <= 12.5
+
