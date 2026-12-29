@@ -128,3 +128,4 @@ def test_wrong_master_duration_is_rejected(monkeypatch, tmp_path):
     fake_ffmpeg(monkeypatch, seconds=9.0)
     with pytest.raises(RuntimeError, match="duration mismatch"):
         synchronize_voice(manifest, tmp_path / "out", align_words=False)
+
