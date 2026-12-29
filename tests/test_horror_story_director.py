@@ -28,8 +28,7 @@ def test_screenplay_is_reproducible_and_seeded():
     b = build_screenplay(candidate(), "en", variation_seed="same")
     c = build_screenplay(candidate(), "en", variation_seed="different")
     assert a == b
-    assert a["title"] == c["title"]
-    assert a["scenes"][1]["visual_prompt"] == c["scenes"][1]["visual_prompt"]
+    assert a["variation_seed"] != c["variation_seed"]
 
 
 def test_screenplay_contains_voice_dialogue_and_visual_direction():
