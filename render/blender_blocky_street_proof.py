@@ -364,6 +364,15 @@ def build_scene(fps, end_frame, audio_path=None):
              (1.1, 0.10, 0.10), lamp_mat)
         ld = bpy.data.lights.new("Warm streetlamp", "AREA")
         ld.energy = 55
+        # Irregular low-amplitude flicker gives the wet street a lived-in horror ambience.
+        for flicker_frame, flicker_energy in (
+            (1, 55), (int(fps * 1.1), 48), (int(fps * 1.25), 58),
+            (int(fps * 2.8), 52), (int(fps * 2.95), 61),
+            (int(fps * 4.7), 47), (int(fps * 4.85), 56),
+            (end_frame, 54),
+        ):
+            ld.energy = flicker_energy
+            ld.keyframe_insert(data_path="energy", frame=flicker_frame)
         ld.color = (1.0, 0.56, 0.30)
         ld.use_shadow = False
         ld.shape = "DISK"
