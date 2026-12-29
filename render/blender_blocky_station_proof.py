@@ -142,6 +142,8 @@ def add_area(name, location, target, energy, color, size):
     data.color = color
     data.shape = "DISK"
     data.size = size
+    # Avoid per-frame area-light shadow maps on the free software-rendered runner.
+    data.use_shadow = False
     obj = bpy.data.objects.new(name, data)
     bpy.context.collection.objects.link(obj)
     obj.location = location
@@ -263,7 +265,7 @@ def build_scene(fps, end_frame):
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 4
+    scene.eevee.taa_render_samples = 2
     scene.render.use_persistent_data = True
     scene.render.resolution_x = 540
     scene.render.resolution_y = 960
