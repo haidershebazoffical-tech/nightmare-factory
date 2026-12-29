@@ -332,7 +332,7 @@ def build_scene(fps, end_frame, audio_path=None):
     for side in (-1, 1):
         for index, y in enumerate((2.5, 10.5, 18.5)):
             height = 6.0 + (index % 2) * 1.2
-            x = side * (3.3 if side == 1 else 4.95)
+            x = side * (3.3 if side == 1 and index == 1 else 4.95)
             facade = building_a if (index + (side == 1)) % 2 == 0 else building_b
             facade_width = 3.6 if side == 1 else 4.0
             cube("Townhouse facade", (x, y, height / 2), (facade_width, 7.5, height), facade, bevel=0.035)
@@ -341,7 +341,7 @@ def build_scene(fps, end_frame, audio_path=None):
                 z = 2.0 + floor * 2.25
                 for window_index in range(2):
                     wx = x + (window_index - 0.5) * 1.25
-                    is_target = side == 1 and index == 0 and floor == 1 and window_index == 0
+                    is_target = side == 1 and index == 1 and floor == 1 and window_index == 0
                     if is_target:
                         # Pull the waking window toward the road so it reads in the portrait camera.
                         wx = 1.8
