@@ -456,7 +456,7 @@ def build_scene(fps, end_frame, audio_path=None):
     cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
     for wx in (-0.15, 0.15):
         eye_mat, eye_node = emission_material("Watcher dim red eyes", (1.0, 0.012, 0.008), 0.25)
-        cube("Watcher eye", (wx, -0.302, 2.22), (0.075, 0.025, 0.045), eye_mat, watcher_root)
+        cube("Watcher eye", (wx, -0.302, 2.22), (0.09, 0.025, 0.055), eye_mat, watcher_root)
         # Eyes flare briefly as the watcher advances, then dim again.
         for frame, strength in ((1, 0.25), (int(fps * 2.0), 0.25),
                                 (int(fps * 2.5), 3.8), (int(fps * 3.1), 1.0),
@@ -468,7 +468,10 @@ def build_scene(fps, end_frame, audio_path=None):
         cube(f"Watcher {side} leg", (0, 0, -0.45), (0.25, 0.32, 0.9), shadow_mat, leg)
         animate_walk(leg, 0 if side == "left" else math.pi, 0.13, fps, end_frame)
         arm = empty(f"Watcher_{side}_arm_pivot", (wx * 2.0, 0, 1.78), watcher_root)
-        cube(f"Watcher {side} arm", (0, 0, -0.43), (0.22, 0.30, 0.95), shadow_mat, arm)
+        cube(f"Watcher {side} arm", (0, 0, -0.43), (0.20, 0.30, 1.02), shadow_mat, arm)
+        for claw_index, claw_x in enumerate((-0.075, 0.0, 0.075)):
+            cube(f"Watcher {side} claw {claw_index}", (claw_x, -0.015, -1.00),
+                 (0.055, 0.075, 0.22), shadow_mat, arm)
         animate_walk(arm, math.pi if side == "left" else 0, 0.10, fps, end_frame)
         if side == "right":
             # The watcher briefly reaches toward Mara as it closes the distance.
@@ -487,7 +490,15 @@ def build_scene(fps, end_frame, audio_path=None):
     # A slow, restrained head tilt makes the silhouette feel less mechanical.
     watcher_head = empty("Watcher_head_pivot", (0, -0.015, 2.18), watcher_root)
     cube("Watcher head", (0, 0, 0), (0.62, 0.55, 0.62), shadow_mat, watcher_head)
-    for frame, angle in ((1, -0.03), (int(fps * 3.0), 0.12), (end_frame, -0.02)):
+    mouth_mat, mouth_node = emission_material("Watcher ember mouth", (0.62, 0.004, 0.002), 0.18)
+    cube("Watcher mouth slit", (0, -0.286, -0.15), (0.25, 0.025, 0.055),
+         mouth_mat, watcher_head)
+    for frame, strength in ((1, 0.12), (int(fps * 2.5), 0.65),
+                            (int(fps * 3.1), 0.22), (int(fps * 4.3), 0.75),
+                            (end_frame, 0.20)):
+        mouth_node.inputs["Strength"].default_value = strength
+        mouth_node.inputs["Strength"].keyframe_insert("default_value", frame=frame)
+    for frame, angle in ((1, -0.03), (int(fps * 3.0), 0.20), (end_frame, -0.08)):
         watcher_head.rotation_euler[1] = angle
         watcher_head.keyframe_insert(data_path="rotation_euler", index=1, frame=frame)
     watcher_root.rotation_euler[2] = -0.08
