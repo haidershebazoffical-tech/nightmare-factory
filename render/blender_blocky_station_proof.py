@@ -230,6 +230,11 @@ def build_scene(fps, end_frame):
     for x in (-0.18, 0.18):
         cube("Shadow leg", (x, 0, 0.48), (0.20, 0.28, 0.9), dark, entity)
     entity.scale = (0.85, 0.85, 0.85)
+    # The silhouette slowly closes the distance while Mara walks toward camera.
+    entity.location.y = 13.5
+    entity.keyframe_insert(data_path="location", frame=1)
+    entity.location.y = 7.5
+    entity.keyframe_insert(data_path="location", frame=end_frame)
 
     make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, face_dark, accent)
 
@@ -312,9 +317,19 @@ def main():
         raise RuntimeError(
             f"Camera-follow QA failed: target offset changed from {start_offset} to {end_offset}"
         )
+    shadow = bpy.data.objects.get("Distant_shadow_figure")
+    scene.frame_set(1)
+    shadow_start_y = shadow.location.y
+    scene.frame_set(end_frame)
+    shadow_end_y = shadow.location.y
+    if not shadow_end_y < shadow_start_y:
+        raise RuntimeError(
+            f"Shadow-approach QA failed: start={shadow_start_y}, end={shadow_end_y}"
+        )
     print(
         f"FORWARD_WALK_QA_PASS start_y={start_y:.3f} end_y={end_y:.3f}; "
-        f"CAMERA_FOLLOW_QA_PASS offset={start_offset:.3f}",
+        f"CAMERA_FOLLOW_QA_PASS offset={start_offset:.3f}; "
+        f"SHADOW_APPROACH_QA_PASS start_y={shadow_start_y:.3f} end_y={shadow_end_y:.3f}",
         flush=True,
     )
     scene.render.resolution_x = args.width
