@@ -63,3 +63,34 @@ def test_detected_motif_changes_the_central_story_rule():
     assert b["motif"] == "creature_threat"
     for lang in ("it", "en", "de", "hi"):
         assert a["languages"][lang]["motif_rule"] != b["languages"][lang]["motif_rule"]
+
+
+def test_inspiration_credit_is_preserved_in_every_locale():
+    outline = build_story_outline(candidate())
+    assert outline["inspiration_credit"] == "Inspired by @example"
+    for language in outline["languages"].values():
+        assert language["inspiration_credit"] == "Inspired by @example"
+
+
+def test_story_danger_is_specific_to_detected_motif():
+    creature = VideoCandidate(
+        url="https://www.youtube.com/watch?v=creature-coherence",
+        title="A creature waits in the dark",
+        creator="Creator",
+        handle="creator",
+    )
+    outline = build_story_outline(creature)
+    for lang in ("it", "en", "de", "hi"):
+        text = outline["languages"][lang]["beats"][2]["text"].casefold()
+        assert outline["languages"][lang]["danger"] in text
+        assert outline["languages"][lang]["danger"] == __import__(
+            "clipping_factory.story_builder", fromlist=["MOTIF_DANGERS"]
+        ).MOTIF_DANGERS["creature_threat"][lang]
+
+
+def test_empty_or_oversized_variation_seed_is_rejected():
+    import pytest
+    with pytest.raises(ValueError):
+        build_story_outline(candidate(), variation_seed=" ")
+    with pytest.raises(ValueError):
+        build_story_outline(candidate(), variation_seed="x" * 129)
