@@ -54,8 +54,12 @@ jobs:
           cat > asset-license.txt <<'EOF'
           Asset: CesiumMan.glb
           Source: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMan
-          License: CC BY 4.0 (verify upstream asset metadata before reuse/redistribution)
-          Purpose: temporary technical renderer proof only.
+          Model license: CC BY 4.0, confirmed in the model README and metadata.json.
+          Model attribution: Cesium (2017), https://creativecommons.org/licenses/by/4.0/
+          Separate embedded mark: Cesium logo/trademark is identified separately in metadata;
+          this temporary technical proof is not an endorsement or branded production asset.
+          Do not reuse the logo in commercial Nightmare Factory content; replace/remove it first.
+          Purpose: temporary technical renderer proof only, never a production character asset.
           EOF
           test -s /tmp/anim-studio/assets/characters/CesiumMan.glb
           ls -lh /tmp/anim-studio/assets/characters/CesiumMan.glb
