@@ -65,6 +65,10 @@ def build_visual_job(
         )
         if next_start < spoken_end - 0.02:
             raise ValueError(f"scene {scene_number} overlaps the next measured scene")
+        if next_start - spoken_end > 1.0:
+            raise ValueError(
+                f"scene timing does not cover measured audio duration near scene {scene_number}"
+            )
         if next_start <= start:
             raise ValueError(f"scene {scene_number} has no renderable duration")
         timings[str(scene_number)] = {"start": start, "end": next_start}
