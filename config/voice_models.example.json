@@ -1,0 +1,92 @@
+{
+  "languages": {
+    "en": {
+      "narrator": {
+        "provider": "piper",
+        "model_path": "./models/en_US-joe-medium.onnx",
+        "model_card": "./models/en_US-joe-medium.MODEL_CARD",
+        "commercial_status": "approved",
+        "dataset_license": "CC0",
+        "license_reviewed": true,
+        "rights_reference_url": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/joe/medium/MODEL_CARD",
+        "attribution": ""
+      },
+      "dialogue": {
+        "provider": "piper",
+        "model_path": "./models/en_US-joe-medium.onnx",
+        "model_card": "./models/en_US-joe-medium.MODEL_CARD",
+        "commercial_status": "approved",
+        "dataset_license": "CC0",
+        "license_reviewed": true,
+        "rights_reference_url": "https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/joe/medium/MODEL_CARD",
+        "attribution": ""
+      }
+    },
+    "de": {
+      "narrator": {
+        "provider": "piper",
+        "model_path": "./models/de_DE-thorsten-medium.onnx",
+        "model_card": "./models/de_DE-thorsten-medium.MODEL_CARD",
+        "commercial_status": "approved",
+        "dataset_license": "CC0",
+        "license_reviewed": true,
+        "rights_reference_url": "https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/medium/MODEL_CARD",
+        "attribution": ""
+      },
+      "dialogue": {
+        "provider": "piper",
+        "model_path": "./models/de_DE-thorsten-medium.onnx",
+        "model_card": "./models/de_DE-thorsten-medium.MODEL_CARD",
+        "commercial_status": "approved",
+        "dataset_license": "CC0",
+        "license_reviewed": true,
+        "rights_reference_url": "https://huggingface.co/rhasspy/piper-voices/blob/main/de/de_DE/thorsten/medium/MODEL_CARD",
+        "attribution": ""
+      }
+    },
+    "it": {
+      "narrator": {
+        "provider": "piper",
+        "model_path": "./models/it_IT-serena-medium.onnx",
+        "model_card": "./models/it_IT-serena-medium.MODEL_CARD",
+        "commercial_status": "approved",
+        "dataset_license": "CC-BY-4.0",
+        "license_reviewed": true,
+        "rights_reference_url": "https://huggingface.co/rhasspy/piper-voices/blob/main/it/it_IT/serena/medium/MODEL_CARD",
+        "attribution": "Voice dataset: committta/serena-synthetic-it-27h (CC BY 4.0)"
+      },
+      "dialogue": {
+        "provider": "piper",
+        "model_path": "./models/it_IT-serena-medium.onnx",
+        "model_card": "./models/it_IT-serena-medium.MODEL_CARD",
+        "commercial_status": "approved",
+        "dataset_license": "CC-BY-4.0",
+        "license_reviewed": true,
+        "rights_reference_url": "https://huggingface.co/rhasspy/piper-voices/blob/main/it/it_IT/serena/medium/MODEL_CARD",
+        "attribution": "Voice dataset: committta/serena-synthetic-it-27h (CC BY 4.0)"
+      }
+    },
+    "hi": {
+      "narrator": {
+        "provider": "piper",
+        "model_path": "",
+        "model_card": "",
+        "commercial_status": "unverified",
+        "dataset_license": "",
+        "license_reviewed": false,
+        "rights_reference_url": "",
+        "attribution": ""
+      },
+      "dialogue": {
+        "provider": "piper",
+        "model_path": "",
+        "model_card": "",
+        "commercial_status": "unverified",
+        "dataset_license": "",
+        "license_reviewed": false,
+        "rights_reference_url": "",
+        "attribution": ""
+      }
+    }
+  }
+}
