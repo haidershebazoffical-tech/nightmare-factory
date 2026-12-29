@@ -42,6 +42,9 @@ def test_screenplay_contains_voice_dialogue_and_visual_direction():
         assert scene["camera_motion"]
         assert scene["character_action"]
         assert scene["continuity_id"]
+        assert scene["environment_lock"]
+        assert script["setting"] in scene["visual_prompt"]
+        assert "no unrelated locations" in scene["environment_lock"]
 
 
 def test_invalid_language_and_voice_rate_are_rejected():
