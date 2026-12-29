@@ -42,12 +42,22 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             libegl1 libgl1 libxkbcommon0 libxrender1 libxi6 libxfixes3 libxext6 libsm6 fonts-dejavu-core
 
+      - name: Cache Blender 4.5.3 archive
+        uses: actions/cache@v4
+        with:
+          path: /tmp/blender.tar.xz
+          key: blender-4.5.3-${{ runner.os }}-x64
+
       - name: Download and verify Blender 4.5.3
         run: |
           set -euo pipefail
           mkdir -p /opt/blender-dist
           base="https://mirror.blender.org/release/Blender4.5"
-          curl --fail --location --retry 3 "$base/blender-4.5.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          if [ ! -s /tmp/blender.tar.xz ]; then
+            curl --fail --location --retry 3 "$base/blender-4.5.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          else
+            echo "Using cached Blender 4.5.3 archive"
+          fi
           curl --fail --location --retry 3 "$base/blender-4.5.3.sha256" -o /tmp/blender.sha256
           actual="$(sha256sum /tmp/blender.tar.xz | cut -d " " -f 1)"
           grep --ignore-case --fixed-strings "$actual" /tmp/blender.sha256
