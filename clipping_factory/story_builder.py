@@ -1,0 +1,148 @@
+"""Deterministic, combinatorial multilingual horror story outlines.
+
+This is a zero-dependency story-structure engine, not an LLM or a full screenplay.
+It combines independently authored localized building blocks into six-beat outlines.
+"""
+from __future__ import annotations
+
+import hashlib
+from dataclasses import asdict, dataclass
+from typing import Any
+
+from .original_brief import build_original_brief
+from .discovery import VideoCandidate
+
+LOCALES = ("it", "en", "de", "hi")
+
+# Each locale has parallel authored choices. Selection is seeded, reproducible,
+# and independent of the source video's distinctive dialogue or scene sequence.
+PARTS: dict[str, dict[str, list[str]]] = {
+    "it": {
+        "heroes": ["Marta, una studentessa che registra ogni rumore", "Nico, un giovane custode del turno di notte", "Sara, una fotografa che non appare mai negli specchi", "Leo, un ragazzo appena arrivato in città"],
+        "places": ["una stazione sotterranea chiusa da anni", "un condominio con un piano che non compare nell'ascensore", "un luna park abbandonato sul bordo della città", "una scuola dove tutte le finestre sono state murate"],
+        "clues": ["un messaggio vocale datato domani", "una fotografia in cui compare una persona in più", "un orologio che continua a segnare un'ora impossibile", "una porta che appare soltanto nelle registrazioni"],
+        "dangers": ["ogni volta che qualcuno pronuncia il suo nome, una luce si spegne", "le stanze cambiano posto quando nessuno le guarda", "una figura imita i movimenti con alcuni secondi di ritardo", "gli abitanti dimenticano una persona ogni volta che suona una campana"],
+        "reveals": ["il segnale non arriva dal luogo: arriva da una versione futura del protagonista", "la figura sta cercando di avvertirli, non di attaccarli", "il posto è costruito intorno a un ricordo che tutti hanno rimosso", "il protagonista ha già vissuto quella notte, ma ogni ciclo perde un dettaglio"],
+        "hooks": ["Una luce si accende in un edificio dichiarato vuoto.", "Il telefono vibra, anche se la batteria è stata rimossa.", "Dall'altoparlante arriva una voce che conosce il finale della giornata."],
+        "discoveries": ["Seguendo l'indizio, trova una traccia lasciata da qualcuno con la sua stessa calligrafia.", "Le registrazioni mostrano un dettaglio che non era presente quando ha girato il video.", "Una persona del posto riconosce l'indizio e si rifiuta di spiegare perché."],
+        "escalations": ["La regola cambia e il percorso di ritorno scompare.", "Un secondo segnale arriva da una stanza che dovrebbe essere vuota.", "Qualcuno ripete esattamente le sue parole prima che le pronunci."],
+        "confrontations": ["Il protagonista entra nel punto da cui proviene il segnale e trova una copia incompleta della propria stanza.", "Per fermare l'anomalia deve scegliere quale ricordo sacrificare.", "Affronta la figura senza distogliere lo sguardo e scopre che porta un oggetto del suo passato."],
+        "endings": ["All'alba tutto sembra normale, tranne una nuova fotografia appesa al muro.", "Il pericolo scompare, ma il protagonista sente il proprio telefono squillare dall'interno di una parete.", "La città riprende a vivere: soltanto il protagonista ricorda ciò che è successo."]
+    },
+    "en": {
+        "heroes": ["Mara, a student who records every unusual sound", "Noah, a young caretaker on the night shift", "Asha, a photographer who never appears in mirrors", "Eli, a newcomer who knows nobody in town"],
+        "places": ["an underground station sealed for decades", "an apartment block with a floor missing from the elevator", "an abandoned amusement park at the edge of town", "a school where every window has been bricked up"],
+        "clues": ["a voice message dated tomorrow", "a photograph containing one extra person", "a clock stuck on an impossible time", "a doorway visible only in recordings"],
+        "dangers": ["every time someone says the hero's name, another light goes out", "rooms change places whenever nobody is watching", "a figure copies every movement several seconds late", "the townspeople forget one person whenever a bell rings"],
+        "reveals": ["the signal is not coming from the location; it is coming from the hero's future self", "the figure is trying to warn them, not attack them", "the place was built around a memory everyone erased", "the hero has lived this night before, losing one detail with every cycle"],
+        "hooks": ["A light turns on inside a building officially listed as empty.", "A phone vibrates even though its battery has been removed.", "A speaker announces the ending of a day that has not happened yet."],
+        "discoveries": ["Following the clue reveals a message written in the hero's own handwriting.", "The recording contains a detail that was not there when it was filmed.", "A local recognizes the clue and refuses to explain how."],
+        "escalations": ["The rule changes and the way back disappears.", "A second signal comes from a room that should be empty.", "Someone repeats the hero's exact words before they are spoken."],
+        "confrontations": ["The hero enters the source of the signal and finds an incomplete copy of their own room.", "To stop the anomaly, the hero must choose which memory to sacrifice.", "The hero faces the figure without looking away and notices an object from their own past."],
+        "endings": ["By sunrise everything looks normal, except for a new photograph on the wall.", "The danger vanishes, but the hero's phone rings from inside a solid wall.", "The town returns to normal; only the hero remembers what happened."]
+    },
+    "de": {
+        "heroes": ["Mara, eine Schülerin, die jedes ungewöhnliche Geräusch aufnimmt", "Noah, ein junger Hausmeister in der Nachtschicht", "Asha, eine Fotografin, die nie in Spiegeln erscheint", "Eli, ein Neuankömmling, der niemanden in der Stadt kennt"],
+        "places": ["ein U-Bahnhof, der seit Jahrzehnten geschlossen ist", "ein Wohnblock mit einem Stockwerk, das im Aufzug fehlt", "ein verlassener Freizeitpark am Stadtrand", "eine Schule, deren Fenster zugemauert wurden"],
+        "clues": ["eine Sprachnachricht mit dem Datum von morgen", "ein Foto mit einer zusätzlichen Person", "eine Uhr, die eine unmögliche Zeit anzeigt", "eine Tür, die nur auf Aufnahmen sichtbar ist"],
+        "dangers": ["jedes Mal, wenn jemand den Namen der Hauptfigur sagt, erlischt ein weiteres Licht", "Räume wechseln ihren Platz, sobald niemand hinsieht", "eine Gestalt ahmt jede Bewegung mit Sekunden Verzögerung nach", "die Bewohner vergessen bei jedem Glockenschlag eine Person"],
+        "reveals": ["das Signal kommt nicht von diesem Ort, sondern vom zukünftigen Ich der Hauptfigur", "die Gestalt will warnen und nicht angreifen", "der Ort wurde um eine Erinnerung gebaut, die alle verdrängt haben", "die Hauptfigur hat diese Nacht schon erlebt und verliert bei jedem Durchlauf ein Detail"],
+        "hooks": ["In einem offiziell leerstehenden Gebäude geht ein Licht an.", "Ein Telefon vibriert, obwohl der Akku entfernt wurde.", "Ein Lautsprecher verkündet das Ende eines Tages, der noch nicht stattgefunden hat."],
+        "discoveries": ["Die Spur führt zu einer Nachricht in der eigenen Handschrift.", "Auf der Aufnahme erscheint ein Detail, das beim Filmen nicht da war.", "Ein Bewohner erkennt den Hinweis und weigert sich, ihn zu erklären."],
+        "escalations": ["Die Regel ändert sich und der Rückweg verschwindet.", "Ein zweites Signal kommt aus einem Raum, der leer sein müsste.", "Jemand wiederholt die Worte der Hauptfigur, bevor sie ausgesprochen werden."],
+        "confrontations": ["Am Ursprung des Signals findet die Hauptfigur eine unvollständige Kopie des eigenen Zimmers.", "Um die Anomalie zu stoppen, muss sie eine Erinnerung opfern.", "Sie stellt sich der Gestalt und erkennt einen Gegenstand aus ihrer Vergangenheit."],
+        "endings": ["Bei Sonnenaufgang wirkt alles normal, bis auf ein neues Foto an der Wand.", "Die Gefahr verschwindet, doch das Telefon klingelt aus einer massiven Wand.", "Die Stadt kehrt zum Alltag zurück; nur die Hauptfigur erinnert sich."]
+    },
+    "hi": {
+        "heroes": ["मारा, एक छात्रा जो हर अजीब आवाज़ रिकॉर्ड करती है", "नोआ, रात की शिफ्ट में काम करने वाला युवा चौकीदार", "आशा, एक फोटोग्राफर जो आईने में कभी दिखाई नहीं देती", "एली, शहर में नया आया युवक जो किसी को नहीं जानता"],
+        "places": ["दशकों से बंद एक भूमिगत स्टेशन", "एक इमारत जिसकी एक मंज़िल लिफ्ट में नहीं दिखती", "शहर के किनारे एक सुनसान मनोरंजन पार्क", "एक स्कूल जिसकी सारी खिड़कियाँ ईंटों से बंद हैं"],
+        "clues": ["कल की तारीख वाला एक वॉइस मैसेज", "एक तस्वीर जिसमें एक अनजान व्यक्ति अतिरिक्त है", "एक घड़ी जो असंभव समय पर रुकी है", "एक दरवाज़ा जो केवल रिकॉर्डिंग में दिखता है"],
+        "dangers": ["जब भी कोई नायक का नाम लेता है, एक और बत्ती बुझ जाती है", "कोई न देखे तो कमरों की जगह बदल जाती है", "एक आकृति हर हरकत की नकल कुछ सेकंड बाद करती है", "हर घंटी पर शहर के लोग एक व्यक्ति को भूल जाते हैं"],
+        "reveals": ["संकेत उस जगह से नहीं, नायक के भविष्य वाले रूप से आ रहा है", "वह आकृति हमला नहीं, चेतावनी देने की कोशिश कर रही है", "यह जगह ऐसी याद के इर्द-गिर्द बनी है जिसे सबने मिटा दिया", "नायक यह रात पहले भी जी चुका है और हर बार एक याद खोता है"],
+        "hooks": ["एक ऐसी इमारत में रोशनी जलती है जिसे आधिकारिक रूप से खाली बताया गया है।", "बैटरी निकालने के बाद भी फोन कंपन करता है।", "लाउडस्पीकर ऐसे दिन का अंत बताता है जो अभी आया ही नहीं।"],
+        "discoveries": ["सुराग का पीछा करने पर अपने ही हाथ की लिखावट में संदेश मिलता है।", "रिकॉर्डिंग में ऐसा विवरण दिखता है जो फिल्माते समय मौजूद नहीं था।", "एक स्थानीय व्यक्ति सुराग पहचानता है, पर कारण बताने से मना करता है।"],
+        "escalations": ["नियम बदल जाता है और वापसी का रास्ता गायब हो जाता है।", "दूसरा संकेत ऐसे कमरे से आता है जो खाली होना चाहिए।", "कोई व्यक्ति नायक के शब्द बोलने से पहले ही दोहरा देता है।"],
+        "confrontations": ["संकेत के स्रोत पर पहुँचकर नायक को अपने कमरे की अधूरी नकल मिलती है।", "रहस्य रोकने के लिए नायक को अपनी एक याद छोड़नी पड़ती है।", "नायक उस आकृति के सामने खड़ा रहता है और उसमें अपने अतीत की चीज़ पहचानता है।"],
+        "endings": ["सुबह सब सामान्य लगता है, बस दीवार पर एक नई तस्वीर लगी है।", "खतरा चला जाता है, लेकिन फोन एक ठोस दीवार के अंदर से बजता है।", "शहर फिर सामान्य हो जाता है; केवल नायक को सब याद रहता है।"]
+    }
+}
+
+BEAT_NAMES = {
+    "it": ["Apertura", "Indizio", "Escalation", "Confronto", "Rivelazione", "Ultima immagine"],
+    "en": ["Cold open", "Clue", "Escalation", "Confrontation", "Reveal", "Final image"],
+    "de": ["Einstieg", "Hinweis", "Steigerung", "Konfrontation", "Enthüllung", "Letztes Bild"],
+    "hi": ["शुरुआत", "सुराग", "खतरा बढ़ता है", "सामना", "खुलासा", "अंतिम दृश्य"]
+}
+
+@dataclass(frozen=True)
+class StoryOutline:
+    source_url: str
+    motif: str
+    variation_seed: str
+    title: str
+    protagonist: str
+    setting: str
+    central_clue: str
+    central_danger: str
+    twist: str
+    beats: list[dict[str, str]]
+    originality_note: str = "New outline assembled from generic horror building blocks; do not copy source footage, dialogue, characters, or distinctive plot."
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def _pick(options: list[str], digest: bytes, offset: int) -> str:
+    return options[int.from_bytes(digest[offset:offset + 4], "big") % len(options)]
+
+
+def build_story_outline(candidate: VideoCandidate, variation_seed: str = "default") -> dict[str, Any]:
+    """Build six localized story beats; same inputs reproduce the same outline."""
+    brief = build_original_brief(candidate)
+    seed_material = (candidate.url + "|" + brief.motif + "|" + variation_seed).encode("utf-8")
+    digest = hashlib.sha256(seed_material).digest()
+    output: dict[str, Any] = {
+        "source_url": candidate.url,
+        "motif": brief.motif,
+        "variation_seed": variation_seed,
+        "originality_note": "Use only broad genre inspiration. Do not copy source footage, dialogue, characters, shot sequence, or distinctive plot.",
+        "languages": {},
+    }
+    for lang in LOCALES:
+        p = PARTS[lang]
+        hero = _pick(p["heroes"], digest, 0)
+        place = _pick(p["places"], digest, 4)
+        clue = _pick(p["clues"], digest, 8)
+        danger = _pick(p["dangers"], digest, 12)
+        reveal = _pick(p["reveals"], digest, 16)
+        hook = _pick(p["hooks"], digest, 20)
+        discovery = _pick(p["discoveries"], digest, 24)
+        escalation = _pick(p["escalations"], digest, 28)
+        confrontation = _pick(p["confrontations"], digest, 0)
+        ending = _pick(p["endings"], digest, 4)
+        beats = [
+            {"beat": BEAT_NAMES[lang][0], "text": f"{hook} {hero} si trova in {place}." if lang == "it" else
+             f"{hook} {hero} is at {place}." if lang == "en" else
+             f"{hook} {hero} befindet sich in {place}." if lang == "de" else
+             f"{hook} {hero} {place} में है।"},
+            {"beat": BEAT_NAMES[lang][1], "text": f"{discovery} L'indizio è: {clue}." if lang == "it" else
+             f"{discovery} The clue is: {clue}." if lang == "en" else
+             f"{discovery} Der Hinweis lautet: {clue}." if lang == "de" else
+             f"{discovery} सुराग है: {clue}।"},
+            {"beat": BEAT_NAMES[lang][2], "text": f"{escalation} La minaccia segue questa regola: {danger}." if lang == "it" else
+             f"{escalation} The threat follows this rule: {danger}." if lang == "en" else
+             f"{escalation} Die Bedrohung folgt dieser Regel: {danger}." if lang == "de" else
+             f"{escalation} खतरा इस नियम का पालन करता है: {danger}।"},
+            {"beat": BEAT_NAMES[lang][3], "text": confrontation},
+            {"beat": BEAT_NAMES[lang][4], "text": reveal},
+            {"beat": BEAT_NAMES[lang][5], "text": ending},
+        ]
+        output["languages"][lang] = {
+            "title": brief.languages[lang]["title"],
+            "protagonist": hero,
+            "setting": place,
+            "clue": clue,
+            "danger": danger,
+            "twist": reveal,
+            "beats": beats,
+        }
+    return output
