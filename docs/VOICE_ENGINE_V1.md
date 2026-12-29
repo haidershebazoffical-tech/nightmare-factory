@@ -2,7 +2,7 @@
 
 ## Scope
 
-`clipping_factory/voice_engine.py` is an offline, license-gated Piper adapter. It reads a Horror Story Director screenplay and generates a separate WAV for each narration/dialogue utterance. It then measures every WAV duration, creates a sentence-level SRT subtitle file, and exports word-level cue estimates.
+`clipping_factory/voice_engine.py` is an offline, license-gated Piper and Kokoro adapter. It reads a Horror Story Director screenplay and generates a separate WAV for each narration/dialogue utterance. It then measures every WAV duration, creates a sentence-level SRT subtitle file, and exports word-level cue estimates.
 
 It does **not** yet mix all utterances into a single final soundtrack, perform forced word alignment, generate music/SFX, or render/publish a video.
 
@@ -11,10 +11,10 @@ It does **not** yet mix all utterances into a single final soundtrack, perform f
 On a machine with Python 3.11+ and the Piper CLI installed:
 
 ```bash
-python -m pip install piper-tts
+python -m pip install piper-tts kokoro==0.9.4
 ```
 
-Download the voice model, matching `.onnx.json`, and the exact `MODEL_CARD` for each selected voice. Keep the model card beside the model files. Do not rely on a voice name alone: licenses and training lineage can change.
+For Piper, download the voice model, matching `.onnx.json`, and exact `MODEL_CARD`. For Kokoro Hindi, install `espeak-ng` and download the official Kokoro-82M README/model card used by the config. Keep each rights document beside the model assets. Do not rely on a voice name alone: licenses and training lineage can change.
 
 Copy `config/voice_models.example.json` to a private local config and update model paths. Do not commit large model weights. Then run:
 
@@ -34,11 +34,11 @@ The example config uses these Piper models, whose full dataset lineage appears o
 | English | `en_US-joe-medium` | CC0 | Approved example |
 | German | `de_DE-thorsten-medium` | CC0 | Approved example |
 | Italian | `it_IT-serena-medium` | CC BY 4.0 | Approved example; attribution retained |
-| Hindi | No model selected | Unverified | Blocked for commercial output |
+| Hindi | `Kokoro-82M hm_omega` | Apache 2.0 | Experimental; quality needs human review |
 
 Piper's engine is GPL-3.0-or-later, while each voice model has its own dataset license and training lineage. The engine license and voice license are separate. The model card and the project's commercial-use list must be checked for each model. The Italian voice's dataset attribution is stored in each generated voice manifest.
 
-The Piper commercial-use list currently excludes `hi_IN-rohan-medium` because its IIT Madras dataset license imposes restrictions on customers. Hindi is therefore deliberately blocked in this Piper configuration until a model with a suitable, verified license is selected. Piper supports Hindi technically, but language support alone is not a commercial-use grant. A different Hindi engine/model can be evaluated separately; it must pass the same rights review.
+The Piper commercial-use list currently excludes `hi_IN-rohan-medium` because its IIT Madras dataset license imposes restrictions on customers. The example therefore uses Kokoro-82M for Hindi instead: its model card states Apache-2.0 and the official voice catalogue includes Hindi voices. The listed Hindi voices have a low quality grade (C) and limited training duration, so this is a technical smoke-test candidate, not an approved production voice until a human listens to and accepts its quality. Language support alone is not a commercial-use grant.
 
 ## Timing
 
@@ -66,3 +66,8 @@ The engine checks that the configured license text appears in the supplied model
 Unit tests use a mocked Piper process that writes valid WAV files. They validate file handling, duration measurement, subtitle generation, path safety, and license gates. They do not prove that a neural voice has been downloaded, that the chosen voice sounds good, or that a full four-language episode has been synthesized. The current example intentionally blocks Hindi.
 
 No paid API, subscription, or cloud TTS service is introduced. Model downloads and local CPU rendering still consume bandwidth, disk space, and compute.
+
+
+## Real TTS smoke test
+
+The existing GitHub Actions workflow includes a `voice-smoke` job on this isolated branch. It downloads the three Piper voices above and the Kokoro-82M model card, installs the open-source CPU runtimes, and synthesizes two utterances in each of the four languages. WAVs are uploaded as the `voice-engine-v1-real-tts-smoke` artifact. The unit-test job separately uses a mocked Piper/Kokoro runtime to validate edge cases quickly.
