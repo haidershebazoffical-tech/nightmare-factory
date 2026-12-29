@@ -72,7 +72,7 @@ jobs:
           python -m pip install piper-tts==1.9.0 kokoro==0.9.4
           sudo apt-get install -y espeak-ng
           piper --version
-      - name: Download three license-reviewed voice models and model cards
+      - name: Download reviewed Piper voice models and Kokoro model card
         run: |
           mkdir -p models
           fetch_voice() {
