@@ -190,8 +190,8 @@ def test_kokoro_provider_writes_measured_wav_and_reuses_pipeline(monkeypatch, tm
     calls = []
 
     class FakePipeline:
-        def __init__(self, lang_code):
-            initializations.append(lang_code)
+        def __init__(self, lang_code, repo_id):
+            initializations.append((lang_code, repo_id))
 
         def __call__(self, text, voice):
             calls.append((text, voice))
@@ -218,7 +218,7 @@ def test_kokoro_provider_writes_measured_wav_and_reuses_pipeline(monkeypatch, tm
 
     assert result["segment_count"] == 3
     assert len(initializations) == 1
-    assert initializations == ["h"]
+    assert initializations == [("h", "hexgrad/Kokoro-82M")]
     assert len(calls) == 3
     assert all(call[1] == "hm_omega" for call in calls)
     assert result["segments"][0]["voice_provider"] == "kokoro"
