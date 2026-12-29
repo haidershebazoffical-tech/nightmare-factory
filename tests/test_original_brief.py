@@ -53,3 +53,27 @@ def test_source_title_terms_are_not_used_as_a_plot_template():
     a = build_original_brief(candidate("A ghost in the old school"))
     b = build_original_brief(candidate("A monster in the old school"))
     assert a.premise != b.premise
+
+
+@pytest.mark.parametrize("title,expected", [
+    ("Regola vietata: nessuno deve uscire", "forbidden_rule"),
+    ("Ein verbotener Ort: du darfst nicht hinein", "forbidden_rule"),
+    ("नियम तोड़ना मना है", "forbidden_rule"),
+    ("Il mio sosia vive nella casa accanto", "identity_mystery"),
+    ("Mein Doppelgänger steht vor der Tür", "identity_mystery"),
+    ("मेरा हमशक्ल रात में आता है", "identity_mystery"),
+    ("Viaggio nel tempo e ciclo temporale", "time_anomaly"),
+    ("Eine Zeitschleife beginnt um Mitternacht", "time_anomaly"),
+    ("समय यात्रा और समय चक्र", "time_anomaly"),
+    ("Un luogo infestato da un fantasma", "haunted_place"),
+    ("Ein Geist spukt im alten Haus", "haunted_place"),
+    ("भूत पुराने स्कूल में रहता है", "haunted_place"),
+    ("Una creatura mostruosa nel bosco", "creature_threat"),
+    ("Ein Monster verfolgt das Dorf", "creature_threat"),
+    ("जंगल में एक राक्षस", "creature_threat"),
+    ("Il segreto della città", "town_secret"),
+    ("Das Geheimnis der Stadt", "town_secret"),
+    ("शहर का रहस्य", "town_secret"),
+])
+def test_motif_detection_supports_all_four_languages(title, expected):
+    assert build_original_brief(candidate(title)).motif == expected
