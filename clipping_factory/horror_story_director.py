@@ -198,7 +198,16 @@ def build_screenplay(candidate: VideoCandidate, language: str,
             "narration": narration,
             "dialogue": [{"speaker": speaker, "text": dialogue, "word_count": _word_count(dialogue)}],
             "spoken_word_count": count,
-            "visual_prompt": f"Polished Roblox-like blocky 3D horror machinima. {visual_action} Location continuity: {story['setting']}. Protagonist: {story['protagonist']}.",
+            "visual_prompt": (
+                f"Polished Roblox-like blocky 3D horror machinima. {visual_action} "
+                f"Location continuity: {story['setting']}. Protagonist: {story['protagonist']}. "
+                f"Environment lock: every scene must remain inside or immediately around {story['setting']}; "
+                "any exterior view must clearly show the same entrance or exit. Do not substitute an unrelated street, building, room or station."
+            ),
+            "environment_lock": (
+                f"Keep all scenes inside or immediately around {story['setting']}. "
+                "Exterior views must show the same entrance or exit; no unrelated locations."
+            ),
             "camera": shot_type,
             "camera_motion": camera_motion,
             "character_action": visual_action,
