@@ -162,9 +162,14 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
         cube("Mara_eye_white", (x, -0.302, 0.32), (0.085, 0.025, 0.09), white, head)
         cube("Mara_pupil", (x, -0.321, 0.32), (0.035, 0.018, 0.055), dark, head)
         cube("Mara_brow", (x, -0.315, 0.42), (0.12, 0.025, 0.035), hair, head)
-    mouth = cube("Mara_mouth", (0, -0.307, 0.15), (0.11, 0.025, 0.025), dark, head)
+    # A true mouth cavity plus a hinged lower jaw reads clearly at portrait-video scale.
+    mouth = cube("Mara_mouth", (0, -0.309, 0.15), (0.17, 0.035, 0.105), dark, head)
+    tongue_mat = material("Mara mouth inner warm tone", (0.34, 0.035, 0.045), 0.82)
+    cube("Mara_mouth_inner", (0, -0.331, 0.125), (0.075, 0.012, 0.018), tongue_mat, head)
+    jaw_pivot = empty("Mara_lower_jaw_pivot", (0, -0.292, 0.115), head)
+    cube("Mara_lower_jaw", (0, -0.012, -0.025), (0.205, 0.045, 0.065), skin, jaw_pivot, 0.012)
     if audio_path:
-        # Amplitude-driven jaw opening from the actual narration waveform.
+        # Amplitude-driven mouth cavity and jaw articulation from the actual narration waveform.
         with wave.open(str(audio_path), "rb") as wav:
             channels, sample_width, sample_rate = wav.getnchannels(), wav.getsampwidth(), wav.getframerate()
             if sample_width != 2:
@@ -183,8 +188,11 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
             envelope.append(rms)
         peak = max(envelope, default=1.0) or 1.0
         for frame, rms in enumerate(envelope, start=1):
-            mouth.scale.z = 0.30 + 5.0 * min(1.0, rms / peak)
+            opening = min(1.0, rms / peak)
+            mouth.scale.z = 0.18 + 0.82 * opening
             mouth.keyframe_insert(data_path="scale", index=2, frame=frame)
+            jaw_pivot.rotation_euler[0] = -0.04 - 0.30 * opening
+            jaw_pivot.keyframe_insert(data_path="rotation_euler", index=0, frame=frame)
     # Backpack, visible behind the torso.
     cube("Mara_backpack", (0, 0.29, 1.45), (0.48, 0.22, 0.63), dark, root, 0.04)
 
@@ -533,8 +541,16 @@ def main():
         None,
     ) if mouth_action else None
     mouth_values = [point.co.y for point in mouth_scale_curve.keyframe_points] if mouth_scale_curve else []
-    if not mouth_scale_curve or len(mouth_values) < 2 or max(mouth_values) - min(mouth_values) < 0.5:
-        raise RuntimeError("Lip-sync QA failed: narration-driven mouth opening has insufficient visible range")
+    jaw_obj = bpy.data.objects.get("Mara_lower_jaw_pivot")
+    jaw_action = jaw_obj.animation_data.action if jaw_obj and jaw_obj.animation_data else None
+    jaw_curve = next(
+        (curve for curve in jaw_action.fcurves if curve.data_path == "rotation_euler" and curve.array_index == 0),
+        None,
+    ) if jaw_action else None
+    jaw_values = [point.co.y for point in jaw_curve.keyframe_points] if jaw_curve else []
+    if (not mouth_scale_curve or len(mouth_values) < 2 or max(mouth_values) - min(mouth_values) < 0.35
+            or not jaw_curve or len(jaw_values) < 2 or max(jaw_values) - min(jaw_values) < 0.10):
+        raise RuntimeError("Lip-sync QA failed: visible mouth cavity and hinged jaw must both articulate with narration")
     camera_check = bpy.data.objects.get("Cinematic street camera")
     if not camera_check or not camera_check.data.dof.use_dof or not camera_check.data.dof.focus_object:
         raise RuntimeError("Depth-of-field QA failed: camera focus is not configured")
