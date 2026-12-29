@@ -97,7 +97,7 @@ def animate_walk(pivot, phase, amplitude, fps, end_frame, axis="X"):
 def add_rain(fps, end_frame):
     """Create dense, looping rain layers with distinct depth and fall speeds."""
     random.seed(4102)
-    rain_mat, _ = emission_material("Cool rain streaks", (0.30, 0.40, 0.56), 0.32)
+    rain_mat, _ = emission_material("Cool rain streaks", (0.30, 0.40, 0.56), 0.22)
     # A short repeating fall cycle keeps rain moving throughout the entire shot.
     cycle_end = max(3, int(round(fps * 0.72)))
     for index in range(210):
@@ -129,7 +129,7 @@ def add_rain(fps, end_frame):
             (width, width * 1.15, length),
             rain_mat,
         )
-        streak.rotation_euler[0] = random.uniform(-0.16, -0.05)
+        streak.rotation_euler[0] = random.uniform(-0.34, -0.20)
         streak.rotation_euler[1] = random.uniform(-0.08, 0.08)
         # Offset each streak's cycle so the rainfall does not pulse in unison.
         phase = random.randint(0, cycle_end - 1)
@@ -494,7 +494,7 @@ def build_scene(fps, end_frame, audio_path=None):
     camera.data.lens = 54
     camera.data.dof.use_dof = True
     camera.data.dof.focus_object = bpy.data.objects.get("Mara_head")
-    camera.data.dof.aperture_fstop = 8.0
+    camera.data.dof.aperture_fstop = 4.5
     bpy.context.scene.camera = camera
 
     scene = bpy.context.scene
@@ -513,11 +513,11 @@ def build_scene(fps, end_frame, audio_path=None):
     scene.view_settings.view_transform = "AgX"
     scene.render.image_settings.compression = 20
     scene.render.use_file_extension = True
-    scene.camera.data.lens = 60
+    scene.camera.data.lens = 44
     scene.camera.data.keyframe_insert(data_path="lens", frame=1)
-    scene.camera.data.lens = 70
+    scene.camera.data.lens = 52
     scene.camera.data.keyframe_insert(data_path="lens", frame=int(fps * 3.0))
-    scene.camera.data.lens = 78
+    scene.camera.data.lens = 60
     scene.camera.data.keyframe_insert(data_path="lens", frame=end_frame)
     scene.render.filepath = "//frames/frame_"
     # Keep compositor disabled for fast, deterministic CPU rendering.
