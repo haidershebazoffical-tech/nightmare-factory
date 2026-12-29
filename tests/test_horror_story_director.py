@@ -37,6 +37,7 @@ def test_screenplay_contains_voice_dialogue_and_visual_direction():
         assert scene["narration"]
         assert scene["dialogue"][0]["speaker"]
         assert scene["dialogue"][0]["text"]
+        assert scene["dialogue"][0]["word_count"] > 0
         assert scene["camera"]
         assert scene["camera_motion"]
         assert scene["character_action"]
@@ -49,3 +50,5 @@ def test_invalid_language_and_voice_rate_are_rejected():
         build_screenplay(candidate(), "fr")
     with pytest.raises(ValueError):
         build_screenplay(candidate(), "en", words_per_second=5.0)
+    with pytest.raises(ValueError):
+        build_screenplay(candidate(), "en", words_per_second=0)
