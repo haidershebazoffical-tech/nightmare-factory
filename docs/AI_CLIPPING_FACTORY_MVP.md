@@ -34,3 +34,16 @@ The example command is expected to stop at the rights gate until valid permissio
 ## Cost and safety rules
 
 No paid APIs, subscriptions, proxies, or hosting. No paid actions or expenses without explicit user approval. Do not fetch or process source footage before the rights gate passes. Keep this experiment isolated; never merge into `main` without explicit approval.
+
+## Creator attribution
+
+The helper in `clipping_factory/attribution.py` appends a factual `Inspired by` credit when a known creator/source is supplied. It does not invent a creator when source metadata is missing and avoids duplicate credit lines. Example:
+
+```python
+from clipping_factory.attribution import add_inspired_by
+
+caption = add_inspired_by("A new horror short.", creator="Creator Name", handle="creator")
+# A new horror short.\n\nInspired by Creator Name (@creator)
+```
+
+Attribution is not permission, a license, or proof that footage may be reused. The rights gate remains mandatory for source footage.
