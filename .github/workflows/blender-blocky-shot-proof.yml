@@ -9,6 +9,7 @@ on:
       - experiment/blender-watcher-animation
       - experiment/blender-cinematic-rain-next
       - experiment/blender-environment-detail-pass
+      - experiment/blender-facial-rig-v2
     paths:
       - "render/**"
       - ".github/workflows/blender-blocky-shot-proof.yml"
