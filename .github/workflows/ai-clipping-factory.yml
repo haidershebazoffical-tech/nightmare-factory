@@ -1,5 +1,5 @@
 name: AI Clipping Factory MVP
-# Isolated ML story-engine validation branch
+# Isolated ML story-engine validation branch; includes locale and motif-coherence regressions
 
 on:
   push:
