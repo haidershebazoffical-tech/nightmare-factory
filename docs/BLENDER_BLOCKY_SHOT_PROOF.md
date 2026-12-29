@@ -8,7 +8,7 @@ Test a different visual route after the earlier procedural Three.js clips failed
 
 - Source scene: first scene of the already generated original English episode "The Room That Forgets".
 - Visual beat: a student walks down a deserted night street; a window in a nearby building switches on.
-- Character: Mara, constructed from separate cuboid meshes with hinged arms/legs, walk-cycle keyframes, backpack, hair, eyes and a head turn.
+- Character: Mara, constructed from separate cuboid meshes with hinged arms/legs, walk-cycle keyframes, backpack, hair, eyes and a head turn. The root path is aligned with the face direction, and a Blender runtime check rejects reverse travel.
 - Environment: road, sidewalks, repeating block-built facades, windows, street lamps, wet road reflections, warm window spill, moonlit key/fill/rim lighting.
 - Camera: vertical 9:16, slow dolly, 540x960, 24 fps.
 - Render: Blender 4.5.3 Eevee Next on CPU; 144 frames for six seconds.
@@ -25,7 +25,7 @@ This is a visual renderer proof, not a finished episode:
 - Only one six-second scene is rendered.
 - The characters are procedural block meshes, not a final reusable rig/asset library.
 - No phoneme lip-sync is implemented.
-- No subtitles are burned into this proof MP4 (the SRT is included as a separate file).
+- Word-synced subtitles are burned into the rendered frames before MP4 assembly.
 - No designed music or sound-effect mix is added.
 - The full four-minute episode has not been rendered.
 - CPU rendering speed is a benchmark, not a promise of scalable free daily rendering.
