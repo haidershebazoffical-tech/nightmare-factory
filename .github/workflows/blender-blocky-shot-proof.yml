@@ -43,6 +43,7 @@ jobs:
             libegl1 libgl1 libxkbcommon0 libxrender1 libxi6 libxfixes3 libxext6 libsm6 fonts-dejavu-core
 
       - name: Cache Blender 4.5.3 archive
+        id: blender-cache
         uses: actions/cache@v4
         with:
           path: /tmp/blender.tar.xz
@@ -63,6 +64,13 @@ jobs:
           grep --ignore-case --fixed-strings "$actual" /tmp/blender.sha256
           tar -xf /tmp/blender.tar.xz -C /opt/blender-dist --strip-components=1
           /opt/blender-dist/blender --version | head -n 2
+
+      - name: Save Blender archive cache
+        if: steps.blender-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/blender.tar.xz
+          key: blender-4.5.3-${{ runner.os }}-x64
 
       - name: Retrieve the verified full-episode audio artifact
         run: |
