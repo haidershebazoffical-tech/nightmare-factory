@@ -1,0 +1,147 @@
+name: Blender Blocky 3D Shot Proof
+
+on:
+  push:
+    branches:
+      - experiment/blender-blocky-shot-proof
+    paths:
+      - "render/**"
+      - ".github/workflows/blender-blocky-shot-proof.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: blender-blocky-shot-proof-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-blocky-shot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: \${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install lightweight MP4 encoder wrapper
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install imageio-ffmpeg==0.6.0
+
+      - name: Download and verify Blender 4.5.3
+        run: |
+          set -euo pipefail
+          mkdir -p /opt/blender-dist
+          base="https://download.blender.org/release/Blender4.5"
+          curl --fail --location --retry 3 "$base/blender-4.5.3-linux-x64.tar.xz" -o /tmp/blender.tar.xz
+          curl --fail --location --retry 3 "$base/blender-4.5.3.sha256" -o /tmp/blender.sha256
+          grep "blender-4.5.3-linux-x64.tar.xz" /tmp/blender.sha256 | sha256sum --check -
+          tar -xf /tmp/blender.tar.xz -C /opt/blender-dist --strip-components=1
+          /opt/blender-dist/blender --version | head -n 2
+
+      - name: Retrieve the verified full-episode audio artifact
+        run: |
+          mkdir -p out/episode-en
+          gh run download 52444064559 \
+            --repo "$GITHUB_REPOSITORY" \
+            --name nightmare-factory-full-episode-audio-pilot \
+            --dir out/episode-en
+          test -s out/episode-en/audio/voice_master.wav
+          test -s out/episode-en/audio/subtitles.srt
+
+      - name: Render 6-second original blocky 3D scene
+        run: |
+          python -m py_compile render/blender_blocky_street_proof.py
+          /opt/blender-dist/blender \
+            --background \
+            --factory-startup \
+            --threads 2 \
+            --python render/blender_blocky_street_proof.py \
+            -- \
+            --output out/blocky-proof \
+            --seconds 6 \
+            --width 540 \
+            --height 960 \
+            --fps 24
+
+      - name: Assemble rendered frames with the real episode narration
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          import imageio_ffmpeg
+
+          root = Path("out")
+          frames = root / "blocky-proof" / "frames"
+          audio = root / "episode-en" / "audio" / "voice_master.wav"
+          output = root / "nightmare-factory-blender-blocky-shot-proof.mp4"
+          ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+          command = [
+              ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+              "-framerate", "24", "-start_number", "1",
+              "-i", str(frames / "frame_%04d.png"),
+              "-i", str(audio),
+              "-t", "6",
+              "-map", "0:v:0", "-map", "1:a:0",
+              "-c:v", "libx264", "-preset", "ultrafast", "-crf", "22",
+              "-pix_fmt", "yuv420p",
+              "-c:a", "aac", "-b:a", "128k",
+              "-movflags", "+faststart",
+              str(output),
+          ]
+          subprocess.run(command, check=True)
+          probe = subprocess.run(
+              [ffmpeg, "-hide_banner", "-i", str(output), "-f", "null", "-"],
+              capture_output=True, text=True
+          )
+          diagnostics = probe.stderr
+          assert probe.returncode == 0, diagnostics[-4000:]
+          assert "Video: h264" in diagnostics, diagnostics[-4000:]
+          assert "Audio: aac" in diagnostics, diagnostics[-4000:]
+          frames_found = len(list(frames.glob("frame_*.png")))
+          assert frames_found == 144, frames_found
+          proof = {
+              "video": str(output),
+              "duration_seconds": 6,
+              "width": 540,
+              "height": 960,
+              "fps": 24,
+              "frames": frames_found,
+              "video_codec": "H.264",
+              "audio_codec": "AAC",
+              "audio_source": "full episode English master WAV",
+              "render_engine": "Blender 4.5.3 Eevee Next CPU",
+              "style": "procedural blocky Roblox-like 3D",
+              "lip_sync": False,
+              "subtitles_burned_in": False,
+              "full_episode_rendered": False
+          }
+          (root / "blocky-proof.json").write_text(json.dumps(proof, indent=2))
+          print("BLENDER SHOT PROOF PASS:", json.dumps(proof))
+          PY
+
+      - name: Keep representative rendered frames
+        run: |
+          mkdir -p out/proof-stills
+          cp out/blocky-proof/frames/frame_0001.png out/proof-stills/frame-0001.png
+          cp out/blocky-proof/frames/frame_0072.png out/proof-stills/frame-0072.png
+          cp out/blocky-proof/frames/frame_0144.png out/proof-stills/frame-0144.png
+          cp out/episode-en/audio/subtitles.srt out/proof-stills/episode-subtitles.srt
+
+      - name: Upload rendered MP4 and proof frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightmare-factory-blender-blocky-shot-proof
+          path: |
+            out/nightmare-factory-blender-blocky-shot-proof.mp4
+            out/blocky-proof.json
+            out/proof-stills/
+          if-no-files-found: error
+          retention-days: 7
