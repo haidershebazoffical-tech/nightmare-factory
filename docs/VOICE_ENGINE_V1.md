@@ -4,7 +4,7 @@
 
 `clipping_factory/voice_engine.py` is an offline, license-gated Piper and Kokoro adapter. It reads a Horror Story Director screenplay and generates a separate WAV for each narration/dialogue utterance. It then measures every WAV duration, creates a sentence-level SRT subtitle file, and exports word-level cue estimates.
 
-It does **not** yet mix all utterances into a single final soundtrack, perform forced word alignment, generate music/SFX, or render/publish a video.
+The separate Audio Synchronization Engine v1 now assembles those utterances into one continuous WAV and attempts word-level timestamps. This Voice Engine itself still does not generate music/SFX or render/publish a video.
 
 ## Install
 
@@ -46,7 +46,7 @@ The Piper commercial-use list currently excludes `hi_IN-rohan-medium` because it
 - `subtitles.srt` uses those measured utterance boundaries. Captions are sentence/utterance-level, not word-by-word.
 - `word_cues.json` divides each utterance duration proportionally across words. These timestamps are estimates, not forced alignment.
 - The manifest compares actual measured duration against the 240–300 second target and warns when it misses.
-- A later forced-alignment stage is required for truly word-synchronized subtitles.
+- The Audio Synchronization Engine can add Faster-Whisper word timestamps, but these are ASR-derived estimates, not phoneme-level ground truth. If its transcript does not match the script closely enough, it safely falls back to the proportional estimates.
 
 ## Voice assignment
 
@@ -63,7 +63,7 @@ The engine checks that the configured license text appears in the supplied model
 
 ## Validation boundary
 
-Unit tests use a mocked Piper process that writes valid WAV files. They validate file handling, duration measurement, subtitle generation, path safety, and license gates. They do not prove that a neural voice has been downloaded, that the chosen voice sounds good, or that a full four-language episode has been synthesized. The current example intentionally blocks Hindi.
+Unit tests use a mocked Piper process that writes valid WAV files. They validate file handling, duration measurement, subtitle generation, path safety, and license gates. They do not prove that a neural voice has been downloaded, that the chosen voice sounds good, or that a full four-language episode has been synthesized. Hindi uses an experimental Kokoro voice; it passed a short technical synthesis smoke test, but its voice quality has not yet been approved for production.
 
 No paid API, subscription, or cloud TTS service is introduced. Model downloads and local CPU rendering still consume bandwidth, disk space, and compute.
 
@@ -71,3 +71,6 @@ No paid API, subscription, or cloud TTS service is introduced. Model downloads a
 ## Real TTS smoke test
 
 The existing GitHub Actions workflow includes a `voice-smoke` job on this isolated branch. It installs CPU-only PyTorch (no CUDA toolkit), downloads the three Piper voices above and the Kokoro-82M model card, then synthesizes two utterances in each of the four languages. The Kokoro adapter disables Hugging Face telemetry and pins the model repository ID. WAVs are uploaded as the `voice-engine-v1-real-tts-smoke` artifact. The unit-test job separately uses a mocked Piper/Kokoro runtime to validate edge cases quickly.
+
+
+See [Audio Synchronization Engine v1](AUDIO_SYNC_ENGINE_V1.md) for assembly, word timestamp validation and its smoke-test workflow.
