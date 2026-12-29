@@ -19,7 +19,7 @@ permissions:
 
 concurrency:
   group: blender-blocky-shot-proof-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   render-blocky-shot:
