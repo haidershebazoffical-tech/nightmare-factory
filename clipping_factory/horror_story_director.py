@@ -13,7 +13,7 @@ from typing import Any
 from clipping_factory.discovery import VideoCandidate
 from clipping_factory.story_builder import build_story_outline, LOCALES
 
-WPS = {"it": 2.25, "en": 2.35, "de": 2.15, "hi": 2.20}
+WPS = {"it": 2.35, "en": 2.40, "de": 2.35, "hi": 2.75}
 
 # Eighteen authored narration passages per locale. Three scenes expand each
 # dramatic act; dialogue is separately voiced and never copied from the source.
