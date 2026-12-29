@@ -26,3 +26,12 @@ This is a stronger horror environment than the earlier empty street proof and is
 - The render is CPU-only and still too slow for the target daily publishing volume.
 
 The station renderer remains on this isolated experiment branch. No merge or publishing has occurred.
+
+
+## Follow-up proof: approaching silhouette
+
+A follow-up render is available in [workflow run #52460241419](https://github.com/haidershebazoffical-tech/nightmare-factory/actions/runs/52460241419).
+
+The distant shadow figure is now animated from Y=13.5 to Y=7.5 during the six-second shot. Runtime QA verifies the approach, Mara's forward movement and camera tracking. Frame inspection confirms that the silhouette grows more visible behind Mara while the platform composition remains clear.
+
+This improves the scene's horror beat, but it remains a six-second prototype; the figure still needs a more expressive rig and the shot needs integration into the multi-scene episode renderer.
