@@ -57,7 +57,7 @@ jobs:
           tests/test_horror_story_director.py
           tests/test_voice_engine.py
 
-  piper-smoke:
+  voice-smoke:
     if: github.ref == 'refs/heads/experiment/voice-engine-v1'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -66,10 +66,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Install open-source Piper runtime
+      - name: Install open-source Piper and Kokoro runtimes
         run: |
           python -m pip install --upgrade pip
-          python -m pip install piper-tts==1.9.0
+          python -m pip install piper-tts==1.9.0 kokoro==0.9.4
+          sudo apt-get install -y espeak-ng
           piper --version
       - name: Download three license-reviewed voice models and model cards
         run: |
@@ -87,6 +88,7 @@ jobs:
           fetch_voice en en_US joe
           fetch_voice de de_DE thorsten
           fetch_voice it it_IT serena
+          curl --fail --location --retry 3 https://huggingface.co/hexgrad/Kokoro-82M/resolve/main/README.md -o models/Kokoro-82M-README.md
       - name: Generate and verify real voice WAV samples
         run: |
           python - <<'PY'
@@ -99,6 +101,7 @@ jobs:
               "en": ("The corridor is empty. I heard something behind the door.", "Stay here."),
               "de": ("Der Flur ist leer. Ich habe etwas hinter der Tür gehört.", "Bleib hier."),
               "it": ("Il corridoio è vuoto. Ho sentito qualcosa dietro la porta.", "Restiamo qui."),
+              "hi": ("गलियारा खाली है। मुझे दरवाज़े के पीछे कुछ सुनाई दिया।", "यहीं रुको।"),
           }
           for language, (narration, dialogue) in samples.items():
               screenplay = {
