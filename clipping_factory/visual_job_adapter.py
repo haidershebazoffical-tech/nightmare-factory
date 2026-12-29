@@ -31,10 +31,13 @@ def build_visual_job(
     if fps < 12 or fps > 60:
         raise ValueError("fps must be between 12 and 60")
 
-    timings: dict[str, dict[str, float]] = {}
-    normalized_scenes = []
+    raw_scenes = []
+    seen_scene_numbers = set()
     for index, scene in enumerate(scenes, start=1):
         scene_number = int(scene.get("scene_number", index))
+        if scene_number in seen_scene_numbers:
+            raise ValueError("episode contains duplicate scene numbers")
+        seen_scene_numbers.add(scene_number)
         start = scene.get("measured_start")
         end = scene.get("measured_end")
         if start is None or end is None:
@@ -42,17 +45,38 @@ def build_visual_job(
         start, end = float(start), float(end)
         if start < 0 or end <= start:
             raise ValueError(f"scene {scene_number} has invalid measured timing")
-        timings[str(scene_number)] = {"start": start, "end": end}
+        raw_scenes.append((scene_number, scene, start, end))
+
+    # TTS inserts short silences between utterances and scenes. Hold the final
+    # shot of each scene across that measured pause so the render timeline stays
+    # continuous without shifting any spoken word cue.
+    timings: dict[str, dict[str, float]] = {}
+    normalized_scenes = []
+    expected_start = 0.0
+    for index, (scene_number, scene, start, spoken_end) in enumerate(raw_scenes):
+        if abs(start - expected_start) > 0.05:
+            raise ValueError(
+                f"scene {scene_number} starts at {start:.3f}s; expected {expected_start:.3f}s"
+            )
+        next_start = (
+            raw_scenes[index + 1][2]
+            if index + 1 < len(raw_scenes)
+            else measured_duration
+        )
+        if next_start < spoken_end - 0.02:
+            raise ValueError(f"scene {scene_number} overlaps the next measured scene")
+        if next_start <= start:
+            raise ValueError(f"scene {scene_number} has no renderable duration")
+        timings[str(scene_number)] = {"start": start, "end": next_start}
         normalized_scenes.append({
             **scene,
             "scene": scene_number,
             "start": start,
-            "end": end,
+            "end": next_start,
         })
+        expected_start = next_start
 
-    if len(timings) != len(scenes):
-        raise ValueError("episode contains duplicate scene numbers")
-    if abs(max(item["end"] for item in timings.values()) - measured_duration) > 0.1:
+    if abs(expected_start - measured_duration) > 0.1:
         raise ValueError("scene timing does not cover the measured episode duration")
 
     story = {
