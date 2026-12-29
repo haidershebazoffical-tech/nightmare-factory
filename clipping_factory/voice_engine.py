@@ -7,6 +7,7 @@ forced aligner is connected.
 from __future__ import annotations
 
 import argparse
+import array
 import json
 import re
 import subprocess
@@ -108,8 +109,9 @@ def _voice_for(voice_config: dict[str, Any], language: str, speaker: str,
             selected = config.get("dialogue")
     if not isinstance(selected, dict):
         raise ValueError(f"no {kind} voice configured for {language}/{speaker}")
-    if selected.get("provider", "piper") != "piper":
-        raise ValueError("this Voice Engine v1 build supports the Piper CLI provider only")
+    provider = selected.get("provider", "piper")
+    if provider not in {"piper", "kokoro"}:
+        raise ValueError(f"unsupported TTS provider: {provider}")
     if selected.get("commercial_status") != "approved":
         raise ValueError(
             f"voice for {language}/{speaker} is not approved for commercial publishing"
@@ -121,20 +123,34 @@ def _voice_for(voice_config: dict[str, Any], language: str, speaker: str,
     rights_url = str(selected.get("rights_reference_url", ""))
     if not rights_url.startswith("https://"):
         raise ValueError(f"voice for {language}/{speaker} needs a rights reference URL")
-    model = selected.get("model_path")
     card = selected.get("model_card")
-    if not model or not card:
-        raise ValueError(f"voice for {language}/{speaker} needs model_path and model_card")
-    model_path, card_path = Path(model).expanduser(), Path(card).expanduser()
-    if not model_path.is_file() or not card_path.is_file():
-        raise FileNotFoundError(f"model or MODEL_CARD missing for {language}/{speaker}")
+    if not card:
+        raise ValueError(f"voice for {language}/{speaker} needs a model_card")
+    card_path = Path(card).expanduser()
+    if not card_path.is_file():
+        raise FileNotFoundError(f"MODEL_CARD missing for {language}/{speaker}")
     card_text = card_path.read_text(encoding="utf-8").casefold()
     if license_name.casefold() not in card_text:
         raise ValueError(f"MODEL_CARD license does not match configured {license_name}")
     attribution = selected.get("attribution", "")
     if license_name == "CC-BY-4.0" and not attribution:
         raise ValueError(f"CC-BY voice for {language}/{speaker} needs attribution metadata")
-    return {"model_path": str(model_path), "model_card": str(card_path),
+    if provider == "piper":
+        model = selected.get("model_path")
+        if not model:
+            raise ValueError(f"Piper voice for {language}/{speaker} needs model_path")
+        model_path = Path(model).expanduser()
+        if not model_path.is_file():
+            raise FileNotFoundError(f"Piper model missing for {language}/{speaker}")
+    else:
+        if not selected.get("voice_id") or not selected.get("lang_code"):
+            raise ValueError(f"Kokoro voice for {language}/{speaker} needs voice_id and lang_code")
+        model_path = None
+    return {"provider": provider,
+            "model_path": str(model_path) if model_path else None,
+            "model_card": str(card_path),
+            "voice_id": selected.get("voice_id"),
+            "lang_code": selected.get("lang_code"),
             "attribution": attribution, "dataset_license": license_name,
             "rights_reference_url": rights_url}
 
@@ -159,20 +175,24 @@ def synthesize_screenplay(
     manifest_segments = []
     srt_lines = []
     word_cues = []
+    kokoro_pipelines = {}
     cursor = 0.0
     for index, item in enumerate(utterances, start=1):
         voice = _voice_for(voice_config, language, item["speaker"], item["kind"])
         audio_path = segment_dir / f"{index:04d}-{item['scene_id']}-{item['kind']}.wav"
-        command = [
-            piper_bin, "--model", voice["model_path"],
-            "--output_file", str(audio_path),
-        ]
-        subprocess.run(
-            command, input=item["text"], text=True,
-            capture_output=True, check=True,
-        )
+        if voice["provider"] == "piper":
+            command = [
+                piper_bin, "--model", voice["model_path"],
+                "--output_file", str(audio_path),
+            ]
+            subprocess.run(
+                command, input=item["text"], text=True,
+                capture_output=True, check=True,
+            )
+        else:
+            _synthesize_kokoro(item["text"], voice, audio_path, kokoro_pipelines)
         if not audio_path.is_file() or audio_path.stat().st_size == 0:
-            raise RuntimeError(f"Piper did not create audio for utterance {index}")
+            raise RuntimeError(f"TTS provider did not create audio for utterance {index}")
         duration = _wav_duration(audio_path)
         start, end = cursor, cursor + duration
         caption = item["text"] if item["kind"] == "narration" else f'{item["speaker"]}: {item["text"]}'
@@ -190,7 +210,7 @@ def synthesize_screenplay(
             "end": round(end, 3),
             "measured_duration_seconds": round(duration, 3),
             "sample_rate_hz": _sample_rate(audio_path),
-            "voice_model": Path(voice["model_path"]).name,
+            "voice_provider": voice["provider"],\n            "voice_model": Path(voice["model_path"]).name if voice["model_path"] else voice["voice_id"],
             "voice_model_card": Path(voice["model_card"]).name,
             "voice_attribution": voice["attribution"],
             "dataset_license": voice["dataset_license"],
@@ -226,6 +246,39 @@ def synthesize_screenplay(
         encoding="utf-8",
     )
     return result
+
+
+
+def _synthesize_kokoro(text: str, voice: dict[str, Any], output_path: Path,
+                       pipelines: dict[tuple[str, str], Any]) -> None:
+    """Generate one Kokoro utterance and write mono 24 kHz PCM WAV."""
+    key = (voice["lang_code"], voice["voice_id"])
+    if key not in pipelines:
+        try:
+            from kokoro import KPipeline
+        except ImportError as exc:
+            raise RuntimeError("Kokoro provider selected; install the 'kokoro' package first") from exc
+        pipelines[key] = KPipeline(lang_code=voice["lang_code"])
+    samples = array.array("h")
+    for _graphemes, _phonemes, audio in pipelines[key](text, voice=voice["voice_id"]):
+        if hasattr(audio, "detach"):
+            audio = audio.detach().cpu().numpy()
+        if hasattr(audio, "reshape"):
+            audio = audio.reshape(-1)
+        if hasattr(audio, "tolist"):
+            audio = audio.tolist()
+        if not isinstance(audio, (list, tuple)):
+            audio = [audio]
+        for value in audio:
+            clipped = max(-1.0, min(1.0, float(value)))
+            samples.append(int(clipped * 32767))
+    if not samples:
+        raise RuntimeError("Kokoro returned no audio samples")
+    with wave.open(str(output_path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(24000)
+        wav.writeframes(samples.tobytes())
 
 
 def _sample_rate(path: Path) -> int:
