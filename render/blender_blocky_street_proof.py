@@ -117,10 +117,10 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
     # A subtle head turn when the window illuminates.
     head = empty("Mara_head_turn_pivot", (0, 0, 1.96), root)
     # Reparent head and hair/face pieces while preserving their transforms.
-    for name in ("Mara_head", "Mara_hair_cap", "Mara_hair_back", "Mara_fringe_left",
-                 "Mara_fringe_right", "Mara_eye_white", "Mara_pupil", "Mara_brow", "Mara_mouth"):
-        obj = bpy.data.objects.get(name)
-        if obj:
+    head_parts = ("Mara_head", "Mara_hair_", "Mara_fringe_", "Mara_eye_",
+                  "Mara_pupil", "Mara_brow", "Mara_mouth")
+    for obj in list(bpy.data.objects):
+        if obj is not head and obj.name.startswith(head_parts):
             world = obj.matrix_world.copy()
             obj.parent = head
             obj.matrix_world = world
