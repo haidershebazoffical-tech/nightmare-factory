@@ -105,7 +105,7 @@ def build_cinematic_manifest(story: dict, cuts_per_scene: int = 8,
                 "lighting": LIGHTING[(scene_index + cut_index - 2) % len(LIGHTING)],
                 "sound_cue": ["low room tone", "single distant impact", "phone vibration", "short tension riser"][cut_index % 4],
                 "continuity_id": f"{language}-scene-{scene_index:02d}",
-                "character_lock": "Daniel: same blocky avatar, hair, face, outfit, body proportions and colors in every shot.",
+                "character_lock": scene.get("character_lock", "Keep the same blocky protagonist avatar, face, hair, outfit, body proportions and colors in every shot."),
                 "style_lock": "Polished Roblox-like 3D machinima; fully modeled blocky characters and environments; readable physical animation; no slideshow, no 2D illustration, no photoreal humans.",
                 "negative_rules": ["no floating props", "no duplicated characters", "no clipping through floor or furniture", "no unexplained teleporting", "no camera jump that breaks screen direction"],
             }
