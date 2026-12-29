@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import unicodedata
 import wave
+from unidecode import unidecode
 from pathlib import Path
 from typing import Any
 
@@ -26,9 +27,124 @@ def _duration(path: Path) -> float:
         return wav.getnframes() / wav.getframerate()
 
 
-def _normalize(text: str) -> str:
+def _hindi_key(text: str) -> str:
+    normalized = unidecode(unicodedata.normalize("NFKC", text)).casefold()
+    # Whisper often returns Hindi speech in Latin transliteration. Collapse
+    # common aspirated/doubled-vowel variants so spelling differences do not
+    # reject an otherwise matching transcript.
+    for source, target in (
+        ("kh", "k"), ("gh", "g"), ("chh", "ch"), ("jh", "j"),
+        ("dh", "d"), ("th", "t"), ("bh", "b"), ("ph", "f"),
+        ("sh", "s"), ("aa", "a"), ("ii", "i"), ("ee", "i"),
+        ("oo", "u"), ("uu", "u"), ("w", "v"),
+    ):
+        normalized = normalized.replace(source, target)
+    return "".join(ch for ch in normalized if ch.isalnum())
+
+
+def _normalize(text: str, language: str | None = None) -> str:
+    if language == "hi":
+        return _hindi_key(text)
     normalized = unicodedata.normalize("NFKC", text).casefold()
     return "".join(ch for ch in normalized if unicodedata.category(ch)[0] in {"L", "N"})
+
+
+def _map_hindi_word_cues(
+    expected_cues: list[dict[str, Any]],
+    recognized_words: list[dict[str, Any]],
+) -> list[dict[str, Any]] | None:
+    """Map romanized Hindi ASR timings back onto the original Devanagari words."""
+    expected = [
+        cue for cue in expected_cues
+        if not re.fullmatch(r"[A-Za-z][A-Za-z .'-]*:", str(cue.get("word", "")).strip())
+    ]
+    recognized = [word for word in recognized_words if word.get("end", 0) > word.get("start", 0)]
+    if not expected or not recognized:
+        return None
+
+    def similarity(left: str, right: str) -> float:
+        return difflib.SequenceMatcher(None, _hindi_key(left), _hindi_key(right)).ratio()
+
+    n, m = len(expected), len(recognized)
+    delete_cost = 0.68
+    insert_cost = 0.68
+    costs = [[0.0] * (m + 1) for _ in range(n + 1)]
+    back: dict[tuple[int, int], tuple[str, int, int]] = {}
+    for i in range(1, n + 1):
+        costs[i][0] = i * delete_cost
+        back[(i, 0)] = ("delete", i - 1, 0)
+    for j in range(1, m + 1):
+        costs[0][j] = j * insert_cost
+        back[(0, j)] = ("insert", 0, j - 1)
+
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            score = similarity(str(expected[i - 1]["word"]), str(recognized[j - 1]["word"]))
+            match_cost = 1.0 - score if score >= 0.35 else 1.5
+            options = (
+                (costs[i - 1][j - 1] + match_cost, "match", i - 1, j - 1),
+                (costs[i - 1][j] + delete_cost, "delete", i - 1, j),
+                (costs[i][j - 1] + insert_cost, "insert", i, j - 1),
+            )
+            value, operation, prev_i, prev_j = min(options, key=lambda item: item[0])
+            costs[i][j] = value
+            back[(i, j)] = (operation, prev_i, prev_j)
+
+    pairs: list[tuple[int, int, float]] = []
+    matched_rec: set[int] = set()
+    i, j = n, m
+    while i or j:
+        operation, prev_i, prev_j = back[(i, j)]
+        if operation == "match":
+            score = similarity(str(expected[i - 1]["word"]), str(recognized[j - 1]["word"]))
+            if score >= 0.35:
+                pairs.append((i - 1, j - 1, score))
+                matched_rec.add(j - 1)
+        i, j = prev_i, prev_j
+    pairs.reverse()
+    matched_expected = {item[0] for item in pairs}
+    if len(matched_expected) / n < 0.80:
+        return None
+    if sum(item[2] for item in pairs) / len(pairs) < 0.60:
+        return None
+
+    assignments: dict[int, list[int]] = {index: [] for index in range(n)}
+    for expected_index, recognized_index, _score in pairs:
+        assignments[expected_index].append(recognized_index)
+    # Attach extra ASR fragments (for example "ru kova" for "रुको") to the
+    # nearest matched subtitle word so its displayed cue keeps the full duration.
+    for recognized_index in range(m):
+        if recognized_index in matched_rec:
+            continue
+        previous = [
+            exp_index for exp_index, rec_indices in assignments.items()
+            if rec_indices and max(rec_indices) < recognized_index
+        ]
+        following = [
+            exp_index for exp_index, rec_indices in assignments.items()
+            if rec_indices and min(rec_indices) > recognized_index
+        ]
+        target = max(previous) if previous else (min(following) if following else None)
+        if target is not None:
+            assignments[target].append(recognized_index)
+
+    output = []
+    for index, cue in enumerate(expected):
+        rec_indices = sorted(assignments[index])
+        mapped = dict(cue)
+        if rec_indices:
+            mapped.update({
+                "start": round(min(float(recognized[k]["start"]) for k in rec_indices), 3),
+                "end": round(max(float(recognized[k]["end"]) for k in rec_indices), 3),
+                "probability": round(
+                    sum(float(recognized[k].get("probability", 0.0)) for k in rec_indices) / len(rec_indices), 4
+                ),
+                "timing_source": "faster_whisper_hindi_transliterated_word_timestamps",
+            })
+        else:
+            mapped["timing_source"] = "estimated_proportional_unmatched_hindi_word"
+        output.append(mapped)
+    return output
 
 
 def _safe_segment_path(root: Path, relative: str) -> Path:
@@ -127,7 +243,7 @@ def _align_with_faster_whisper(audio_path: Path, expected_text: str,
     )
     recognized_segments = list(segments)
     recognized_text = " ".join(segment.text for segment in recognized_segments)
-    expected_norm, recognized_norm = _normalize(expected_text), _normalize(recognized_text)
+    expected_norm, recognized_norm = _normalize(expected_text, language), _normalize(recognized_text, language)
     similarity = difflib.SequenceMatcher(None, expected_norm, recognized_norm).ratio()
     words = []
     for segment in recognized_segments:
@@ -187,13 +303,25 @@ def synchronize_voice(
                      "recognized_text": "", "words": [],
                      "reason": "word_alignment_disabled"}
 
-    if alignment["accepted"]:
+    original_cues_path = root / "word_cues.json"
+    original_cues = json.loads(original_cues_path.read_text(encoding="utf-8")).get("cues", [])
+    alignment_accepted = bool(alignment["accepted"])
+    alignment_warning = alignment["reason"]
+    if alignment_accepted and manifest["language"] == "hi":
+        mapped = _map_hindi_word_cues(original_cues, alignment["words"])
+        if mapped is None:
+            alignment_accepted = False
+            alignment_warning = "hindi_word_mapping_low_confidence"
+            word_cues = original_cues
+            word_timing_source = "estimated_proportional_within_measured_utterances"
+        else:
+            word_cues = mapped
+            word_timing_source = "faster_whisper_hindi_transliterated_word_timestamps"
+    elif alignment_accepted:
         word_cues = alignment["words"]
         word_timing_source = "faster_whisper_word_timestamps"
     else:
-        original_cues_path = root / "word_cues.json"
-        original_cues = json.loads(original_cues_path.read_text(encoding="utf-8"))
-        word_cues = original_cues.get("cues", [])
+        word_cues = original_cues
         word_timing_source = "estimated_proportional_within_measured_utterances"
 
     subtitle_path = root / "subtitles.srt"
@@ -210,11 +338,11 @@ def synchronize_voice(
         "measured_audio_duration_seconds": round(actual_duration, 3),
         "segment_count": len(timeline),
         "pause_ms": manifest.get("pause_ms", 220),
-        "word_alignment_accepted": bool(alignment["accepted"]),
+        "word_alignment_accepted": alignment_accepted,
         "word_timing_source": word_timing_source,
         "transcript_similarity": alignment["transcript_similarity"],
         "recognized_text": alignment["recognized_text"],
-        "alignment_warning": alignment["reason"],
+        "alignment_warning": alignment_warning,
         "segments": timeline,
         "word_cues": word_cues,
     }
