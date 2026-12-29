@@ -81,3 +81,9 @@ python -m clipping_factory.youtube_search --query "Roblox horror story" --lang e
 ```
 
 Supported language settings: Italian (`it`), English (`en`), German (`de`), Hindi (`hi`). This adapter is YouTube-only. It does not pretend to search TikTok or Instagram; those require separate authorized access paths. Search results are inspiration/discovery candidates only and remain unverified for reuse. The rights gate continues to block source-footage processing unless documented reuse rights are verified.
+
+## Original concept brief generator
+
+`clipping_factory/original_brief.py` converts a discovered metadata candidate into a new story seed. It classifies broad horror motifs and produces an original multilingual concept brief for Italian, English, German, and Hindi. It carries an optional `Inspired by @handle` credit when creator metadata is available.
+
+This is deliberately not a video downloader, transcript copier, or automatic translation of someone else's script. The current proof uses a starter concept template and does not yet generate a complete story or finished video. Human review is still needed to ensure the new story is sufficiently distinct and that any attribution is accurate. The inspiration credit does not grant reuse rights.
