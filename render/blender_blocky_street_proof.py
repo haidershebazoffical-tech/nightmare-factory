@@ -97,7 +97,7 @@ def animate_walk(pivot, phase, amplitude, fps, end_frame, axis="X"):
 def add_rain(fps, end_frame):
     """Create dense, looping rain layers with distinct depth and fall speeds."""
     random.seed(4102)
-    rain_mat, _ = emission_material("Cool rain streaks", (0.48, 0.62, 0.82), 0.95)
+    rain_mat, _ = emission_material("Cool rain streaks", (0.30, 0.40, 0.56), 0.32)
     # A short repeating fall cycle keeps rain moving throughout the entire shot.
     cycle_end = max(3, int(round(fps * 0.72)))
     for index in range(210):
@@ -120,9 +120,9 @@ def add_rain(fps, end_frame):
             x = random.uniform(-2.8, 2.8)
             y = random.uniform(-10.0, -4.0)
             z = random.uniform(1.0, 7.5)
-            length = random.uniform(0.42, 0.72)
+            length = random.uniform(0.30, 0.52)
             fall = random.uniform(6.0, 8.0)
-            width = 0.022
+            width = 0.016
         streak = cube(
             f"Rain streak {index:03d}",
             (x, y, z),
