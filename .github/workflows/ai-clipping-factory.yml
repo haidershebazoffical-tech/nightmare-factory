@@ -10,6 +10,7 @@ on:
       - experiment/ai-clipping-factory-story-engine
       - experiment/ai-clipping-factory-story-engine-ml
       - experiment/horror-story-director-v1
+      - experiment/voice-engine-v1
     paths:
       - 'clipping_factory/**'
       - 'tests/**'
@@ -54,3 +55,4 @@ jobs:
           tests/test_original_brief.py
           tests/test_story_builder.py
           tests/test_horror_story_director.py
+          tests/test_voice_engine.py
