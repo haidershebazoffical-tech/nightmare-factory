@@ -14,7 +14,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: blender-blocky-shot-proof-\${{ github.ref }}
+  group: blender-blocky-shot-proof-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      GH_TOKEN: \${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
 
