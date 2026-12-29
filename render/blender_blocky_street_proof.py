@@ -123,9 +123,11 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
     head.keyframe_insert(data_path="rotation_euler", index=2, frame=int(fps * 3.8))
     head.rotation_euler[2] = 0.32
     head.keyframe_insert(data_path="rotation_euler", index=2, frame=end_frame)
-    root.location.y = -4.5
-    root.keyframe_insert(data_path="location", frame=1)
+    # Mara's face is built toward -Y (the camera side), so forward travel
+    # must move toward decreasing Y. The previous +Y motion made her moonwalk.
     root.location.y = -1.6
+    root.keyframe_insert(data_path="location", frame=1)
+    root.location.y = -4.5
     root.keyframe_insert(data_path="location", frame=end_frame)
     return root
 
