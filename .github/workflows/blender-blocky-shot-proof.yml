@@ -75,9 +75,35 @@ jobs:
             --seconds 6 \
             --width 360 \
             --height 640 \
-            --fps 24 \
+            --fps 12 \
             --samples 1
-          test "$(find out/blocky-proof/frames -type f -name 'frame_*.png' | wc -l)" -eq 144
+          test "$(find out/blocky-proof/frames -type f -name 'frame_*.png' | wc -l)" -eq 72
+
+      - name: Interpolate and upscale frames to 24fps / 540x960
+        run: |
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          import imageio_ffmpeg
+
+          source = Path("out/blocky-proof/frames")
+          target = Path("out/blocky-proof/frames-24fps")
+          target.mkdir(parents=True, exist_ok=True)
+          ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+          command = [
+              ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+              "-framerate", "12", "-start_number", "1",
+              "-i", str(source / "frame_%04d.png"),
+              "-vf", "minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,scale=540:960:flags=lanczos",
+              "-frames:v", "144", "-start_number", "1",
+              str(target / "frame_%04d.png"),
+          ]
+          subprocess.run(command, check=True)
+          count = len(list(target.glob("frame_*.png")))
+          if count != 144:
+              raise RuntimeError(f"Expected 144 interpolated frames, got {count}")
+          print(f"FRAME_INTERPOLATION_PASS source=72@12fps output={count}@24fps 540x960")
+          PY
 
       - name: Burn word-synced subtitles into rendered frames
         run: |
@@ -86,7 +112,7 @@ jobs:
           from pathlib import Path
           from PIL import Image, ImageDraw, ImageFont
 
-          frames = Path("out/blocky-proof/frames")
+          frames = Path("out/blocky-proof/frames-24fps")
           cues = json.loads(Path("out/episode-en/audio/word_cues.json").read_text(encoding="utf-8"))["cues"]
           font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
           width, height, fps = 540, 960, 24
@@ -144,7 +170,7 @@ jobs:
           import imageio_ffmpeg
 
           root = Path("out")
-          frames = root / "blocky-proof" / "frames"
+          frames = root / "blocky-proof" / "frames-24fps"
           audio = root / "episode-en" / "audio" / "voice_master.wav"
           output = root / "nightmare-factory-blender-blocky-shot-proof.mp4"
           ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -182,6 +208,8 @@ jobs:
               "render_source_width": 360,
               "render_source_height": 640,
               "render_samples": 1,
+              "render_fps": 12,
+              "frame_interpolation": "FFmpeg minterpolate motion-compensated to 24fps",
               "upscaled_to": "540x960",
               "video_codec": "H.264",
               "audio_codec": "AAC",
@@ -200,9 +228,9 @@ jobs:
       - name: Keep representative rendered frames
         run: |
           mkdir -p out/proof-stills
-          cp out/blocky-proof/frames/frame_0001.png out/proof-stills/frame-0001.png
-          cp out/blocky-proof/frames/frame_0072.png out/proof-stills/frame-0072.png
-          cp out/blocky-proof/frames/frame_0144.png out/proof-stills/frame-0144.png
+          cp out/blocky-proof/frames-24fps/frame_0001.png out/proof-stills/frame-0001.png
+          cp out/blocky-proof/frames-24fps/frame_0072.png out/proof-stills/frame-0072.png
+          cp out/blocky-proof/frames-24fps/frame_0144.png out/proof-stills/frame-0144.png
           cp out/episode-en/audio/subtitles.srt out/proof-stills/episode-subtitles.srt
 
       - name: Upload rendered MP4 and proof frames
