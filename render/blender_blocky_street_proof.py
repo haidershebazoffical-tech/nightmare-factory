@@ -296,9 +296,9 @@ def build_scene(fps, end_frame):
     # while the street and lit window move through the background.
     # Keep the optical axis aligned with Mara's path. The earlier 3 m
     # lateral offset made her drift out of frame as perspective changed.
-    camera.location = (-1.05, -10.8, 4.0)
+    camera.location = (0.0, -10.8, 4.0)
     camera.keyframe_insert(data_path="location", frame=1)
-    camera.location = (1.05, -13.7, 4.0)
+    camera.location = (0.0, -13.7, 4.0)
     camera.keyframe_insert(data_path="location", frame=end_frame)
     camera_target = empty("Camera_tracking_target", (0.0, 1.0, 1.35))
     camera_target.keyframe_insert(data_path="location", frame=1)
@@ -385,9 +385,12 @@ def main():
     camera_start_x = camera.location.x
     scene.frame_set(end_frame)
     camera_end_x = camera.location.x
-    if abs(camera_end_x - camera_start_x) < 1.5:
+    camera_start_y = camera.location.y
+    scene.frame_set(end_frame)
+    camera_end_y = camera.location.y
+    if abs(camera_end_y - camera_start_y) < 2.0:
         raise RuntimeError(
-            f"Camera parallax QA failed: lateral travel too small ({camera_start_x} to {camera_end_x})"
+            f"Camera dolly QA failed: forward travel too small ({camera_start_y} to {camera_end_y})"
         )
     print(
         f"FORWARD_WALK_QA_PASS start_y={start_y:.3f} end_y={end_y:.3f}; "
