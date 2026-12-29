@@ -76,7 +76,7 @@ jobs:
             --width 540 \
             --height 960 \
             --fps 24
-          test "$(find out/blocky-proof/frames -type f -name 'frame_*.png' | wc -l)" -eq 144
+          test "$(find out/station-proof/frames -type f -name 'frame_*.png' | wc -l)" -eq 144
 
       - name: Burn word-synced subtitles into rendered frames
         run: |
@@ -85,7 +85,7 @@ jobs:
           from pathlib import Path
           from PIL import Image, ImageDraw, ImageFont
 
-          frames = Path("out/blocky-proof/frames")
+          frames = Path("out/station-proof/frames")
           cues = json.loads(Path("out/episode-en/audio/word_cues.json").read_text(encoding="utf-8"))["cues"]
           font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 24)
           width, height, fps = 540, 960, 24
@@ -141,7 +141,7 @@ jobs:
           import imageio_ffmpeg
 
           root = Path("out")
-          frames = root / "blocky-proof" / "frames"
+          frames = root / "station-proof" / "frames"
           audio = root / "episode-en" / "audio" / "voice_master.wav"
           output = root / "nightmare-factory-blender-underground-station-proof.mp4"
           ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
@@ -193,9 +193,9 @@ jobs:
       - name: Keep representative rendered frames
         run: |
           mkdir -p out/station-proof-stills
-          cp out/blocky-proof/frames/frame_0001.png out/proof-stills/frame-0001.png
-          cp out/blocky-proof/frames/frame_0072.png out/proof-stills/frame-0072.png
-          cp out/blocky-proof/frames/frame_0144.png out/proof-stills/frame-0144.png
+          cp out/station-proof/frames/frame_0001.png out/proof-stills/frame-0001.png
+          cp out/station-proof/frames/frame_0072.png out/proof-stills/frame-0072.png
+          cp out/station-proof/frames/frame_0144.png out/proof-stills/frame-0144.png
           cp out/episode-en/audio/subtitles.srt out/proof-stills/episode-subtitles.srt
 
       - name: Upload rendered MP4 and proof frames
@@ -204,7 +204,7 @@ jobs:
           name: nightmare-factory-blender-underground-station-proof
           path: |
             out/nightmare-factory-blender-blocky-shot-proof.mp4
-            out/blocky-proof.json
+            out/station-proof.json
             out/proof-stills/
           if-no-files-found: error
           retention-days: 7
