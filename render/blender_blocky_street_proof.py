@@ -183,7 +183,7 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
             envelope.append(rms)
         peak = max(envelope, default=1.0) or 1.0
         for frame, rms in enumerate(envelope, start=1):
-            mouth.scale.z = 0.35 + 2.2 * min(1.0, rms / peak)
+            mouth.scale.z = 0.30 + 5.0 * min(1.0, rms / peak)
             mouth.keyframe_insert(data_path="scale", index=2, frame=frame)
     # Backpack, visible behind the torso.
     cube("Mara_backpack", (0, 0.29, 1.45), (0.48, 0.22, 0.63), dark, root, 0.04)
@@ -528,8 +528,13 @@ def main():
         raise RuntimeError("Watcher eye-flare QA failed: missing animated emission strength")
     mouth_obj = bpy.data.objects.get("Mara_mouth")
     mouth_action = mouth_obj.animation_data.action if mouth_obj and mouth_obj.animation_data else None
-    if not mouth_action or not any(curve.data_path == "scale" for curve in mouth_action.fcurves):
-        raise RuntimeError("Lip-sync QA failed: narration-driven mouth scale animation is missing")
+    mouth_scale_curve = next(
+        (curve for curve in mouth_action.fcurves if curve.data_path == "scale" and curve.array_index == 2),
+        None,
+    ) if mouth_action else None
+    mouth_values = [point.co.y for point in mouth_scale_curve.keyframe_points] if mouth_scale_curve else []
+    if not mouth_scale_curve or len(mouth_values) < 2 or max(mouth_values) - min(mouth_values) < 0.5:
+        raise RuntimeError("Lip-sync QA failed: narration-driven mouth opening has insufficient visible range")
     camera_check = bpy.data.objects.get("Cinematic street camera")
     if not camera_check or not camera_check.data.dof.use_dof or not camera_check.data.dof.focus_object:
         raise RuntimeError("Depth-of-field QA failed: camera focus is not configured")
