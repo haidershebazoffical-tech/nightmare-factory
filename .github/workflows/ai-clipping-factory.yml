@@ -13,6 +13,7 @@ on:
       - experiment/voice-engine-v1
       - experiment/audio-sync-engine-v1
       - experiment/full-episode-audio-pipeline-v1
+      - experiment/hindi-word-alignment
     paths:
       - 'clipping_factory/**'
       - 'tests/**'
@@ -66,7 +67,7 @@ jobs:
           tests/test_episode_pipeline.py
 
   voice-smoke:
-    if: github.ref == 'refs/heads/experiment/audio-sync-engine-v1'
+    if: github.ref == 'refs/heads/experiment/audio-sync-engine-v1' || github.ref == 'refs/heads/experiment/hindi-word-alignment'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -77,6 +78,7 @@ jobs:
       - name: Install open-source Piper and Kokoro runtimes
         run: |
           python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
           python -m pip install piper-tts==1.9.0 kokoro==0.9.4 faster-whisper==1.1.1 imageio-ffmpeg==0.6.0
           sudo apt-get install -y espeak-ng
