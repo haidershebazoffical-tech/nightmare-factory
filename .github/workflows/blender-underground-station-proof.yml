@@ -69,7 +69,7 @@ jobs:
             --background \
             --factory-startup \
             --threads 2 \
-            --python render/blender_blocky_street_proof.py \
+            --python render/blender_blocky_station_proof.py \
             -- \
             --output out/station-proof \
             --seconds 6 \
@@ -192,7 +192,7 @@ jobs:
 
       - name: Keep representative rendered frames
         run: |
-          mkdir -p out/station-proof-stills
+          mkdir -p out/proof-stills
           cp out/station-proof/frames/frame_0001.png out/proof-stills/frame-0001.png
           cp out/station-proof/frames/frame_0072.png out/proof-stills/frame-0072.png
           cp out/station-proof/frames/frame_0144.png out/proof-stills/frame-0144.png
@@ -203,7 +203,7 @@ jobs:
         with:
           name: nightmare-factory-blender-underground-station-proof
           path: |
-            out/nightmare-factory-blender-blocky-shot-proof.mp4
+            out/nightmare-factory-blender-underground-station-proof.mp4
             out/station-proof.json
             out/proof-stills/
           if-no-files-found: error
