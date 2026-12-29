@@ -6,6 +6,7 @@ on:
     branches:
       - experiment/blender-blocky-shot-proof
       - experiment/blender-cinematic-rain-pass
+      - experiment/blender-cinematic-rain-next
     paths:
       - "render/**"
       - ".github/workflows/blender-blocky-shot-proof.yml"
