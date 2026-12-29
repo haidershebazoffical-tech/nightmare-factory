@@ -320,7 +320,6 @@ def build_scene(fps, end_frame):
     watcher_root.location = (-1.35, -0.7, 0.0)
     watcher_root.keyframe_insert(data_path="location", frame=end_frame)
     cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
-    cube("Watcher head", (0, -0.015, 2.18), (0.62, 0.55, 0.62), shadow_mat, watcher_root)
     for wx in (-0.15, 0.15):
         eye_mat, eye_node = emission_material("Watcher dim red eyes", (1.0, 0.012, 0.008), 0.25)
         cube("Watcher eye", (wx, -0.302, 2.22), (0.075, 0.025, 0.045), eye_mat, watcher_root)
