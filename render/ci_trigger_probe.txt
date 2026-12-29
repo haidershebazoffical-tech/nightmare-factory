@@ -1,0 +1,1 @@
+CI trigger probe for the isolated Blender blocky-shot experiment. No production behavior is changed.
