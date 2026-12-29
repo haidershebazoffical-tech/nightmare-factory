@@ -191,9 +191,9 @@ def build_scene(fps, end_frame):
                 z = 2.0 + floor * 2.25
                 for window_index in range(2):
                     wx = x + (window_index - 0.5) * 1.25
+                    is_target = side == 1 and index == 0 and floor == 1 and window_index == 0
                     if is_target:
                         wx = 3.85
-                    is_target = side == 1 and index == 0 and floor == 1 and window_index == 0
                     pane = cube("Target lit window" if is_target else "Dark townhouse window",
                                 (wx, front_y - 0.025, z), (0.82, 0.055, 1.0),
                                 window_on if is_target else window_off, bevel=0.025)
