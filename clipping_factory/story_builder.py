@@ -175,7 +175,6 @@ def build_story_outline(candidate: VideoCandidate, variation_seed: str = "defaul
         raise ValueError("variation_seed must be a non-empty string of at most 128 characters")
     brief = build_original_brief(candidate)
     seed_material = (candidate.url + "|" + brief.motif + "|" + variation_seed).encode("utf-8")
-    digest = hashlib.sha256(seed_material).digest()
     output: dict[str, Any] = {
         "source_url": candidate.url,
         "motif": brief.motif,
