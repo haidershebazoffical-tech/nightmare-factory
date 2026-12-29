@@ -1,6 +1,6 @@
 """Render a 6-second cinematic blocky-3D night-street proof with Blender.
 
-Watcher animation experiment: stalking gait, head tilt and timed eye flares.
+Watcher animation, narration-driven facial motion and cinematic street-detail experiment.
 """
 import argparse
 import math
