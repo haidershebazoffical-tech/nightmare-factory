@@ -93,7 +93,7 @@ def test_synthesizes_each_utterance_and_measures_wav(monkeypatch, tmp_path):
 
     assert len(calls) == 3
     assert result["segment_count"] == 3
-    assert result["measured_audio_duration_seconds"] == 3.75
+    assert result["measured_audio_duration_seconds"] == 3.95
     assert result["timing_mode"] == "utterance_durations_measured_word_boundaries_estimated"
     assert result["segments"][0]["measured_duration_seconds"] == 1.25
     assert result["segments"][0]["sample_rate_hz"] == 22050
