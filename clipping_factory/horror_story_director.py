@@ -171,12 +171,48 @@ def build_screenplay(candidate: VideoCandidate, language: str,
             "de": "Der zentrale Hinweis ist {clue}. Sein unmögliches Detail erscheint, wenn die Hauptfigur wegschaut; jede Aufnahme zeigt eine andere Version.",
             "hi": "मुख्य सुराग {clue} है। उसका असंभव विवरण तभी दिखता है जब नायक नज़र हटाता है; हर रिकॉर्डिंग में अलग रूप दिखाई देता है।",
         }
+        bridge_templates = {
+            "it": {
+                2: "La luce dietro di lei si spegne, ma quella davanti si accende.",
+                6: "La regola è {rule}; ora sa cosa non deve fare.",
+                8: "Per un istante, il risultato coincide con ciò che aveva previsto.",
+                11: "La voce continua anche dopo che il dispositivo viene spento.",
+                15: "Ogni secondo rende la decisione più pericolosa.",
+                18: "La registrazione conserva un rumore mai sentito dal vivo.",
+            },
+            "en": {
+                2: "The light behind her dies; the one ahead turns on.",
+                6: "The rule is {rule}; now she knows what to avoid.",
+                8: "For one moment, the result matches her prediction.",
+                11: "The voice continues after the device has been switched off.",
+                15: "Every passing second makes the decision more dangerous.",
+                18: "The recording holds a sound nobody heard in person.",
+            },
+            "de": {
+                2: "Das Licht hinter ihr erlischt; das vor ihr geht an.",
+                6: "Die Regel lautet {rule}; jetzt weiß sie, was sie meiden muss.",
+                8: "Für einen Moment entspricht das Ergebnis ihrer Vorhersage.",
+                11: "Die Stimme spricht weiter, obwohl das Gerät ausgeschaltet ist.",
+                15: "Mit jeder Sekunde wird die Entscheidung gefährlicher.",
+                18: "Die Aufnahme enthält ein Geräusch, das niemand live hörte.",
+            },
+            "hi": {
+                2: "उसके पीछे की बत्ती बुझती है, आगे की अपने आप जलती है।",
+                6: "नियम है {rule}; अब उसे पता है कि क्या नहीं करना।",
+                8: "एक पल के लिए नतीजा उसकी उम्मीद जैसा निकलता है।",
+                11: "यंत्र बंद होने के बाद भी आवाज़ चलती रहती है।",
+                15: "हर बीतता पल फैसले को और खतरनाक बनाता है।",
+                18: "रिकॉर्डिंग में ऐसी आवाज़ है जिसे किसी ने सच में नहीं सुना।",
+            },
+        }
         if index in beat_scene_map:
             narration = story["beats"][beat_scene_map[index]]["text"]
         elif index == 6:
             narration = _fill(clue_templates[language], values)
         else:
             narration = _fill(narration_template, values)
+        if index in bridge_templates[language]:
+            narration += " " + _fill(bridge_templates[language][index], values)
         count = _word_count(narration) + _word_count(dialogue)
         duration = count / rate
         start, end = round(cursor, 3), round(cursor + duration, 3)
