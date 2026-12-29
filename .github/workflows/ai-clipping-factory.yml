@@ -17,6 +17,10 @@ on:
       - '.github/workflows/ai-clipping-factory.yml'
   workflow_dispatch:
 
+concurrency:
+  group: voice-engine-v1-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
