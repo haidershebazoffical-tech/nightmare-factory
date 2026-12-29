@@ -12,6 +12,7 @@ on:
       - experiment/horror-story-director-v1
       - experiment/voice-engine-v1
       - experiment/audio-sync-engine-v1
+      - experiment/full-episode-audio-pipeline-v1
     paths:
       - 'clipping_factory/**'
       - 'tests/**'
@@ -19,7 +20,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: voice-engine-v1-${{ github.ref }}
+  group: full-episode-audio-pipeline-v1-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -62,6 +63,7 @@ jobs:
           tests/test_horror_story_director.py
           tests/test_voice_engine.py
           tests/test_audio_sync.py
+          tests/test_episode_pipeline.py
 
   voice-smoke:
     if: github.ref == 'refs/heads/experiment/audio-sync-engine-v1'
@@ -150,5 +152,66 @@ jobs:
           path: |
             voice-smoke/
             voice-smoke-synced/
+          if-no-files-found: error
+          retention-days: 7
+
+  full-episode-audio-pilot:
+    if: github.ref == 'refs/heads/experiment/full-episode-audio-pipeline-v1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install offline voice and alignment runtimes
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install piper-tts==1.9.0 faster-whisper==1.1.1 imageio-ffmpeg==0.6.0
+          python -m pip check
+      - name: Download reviewed English Piper model and rights card
+        run: |
+          mkdir -p models
+          base="https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/joe/medium"
+          curl --fail --location --retry 3 "$base/en_US-joe-medium.onnx" -o models/en_US-joe-medium.onnx
+          curl --fail --location --retry 3 "$base/en_US-joe-medium.onnx.json" -o models/en_US-joe-medium.onnx.json
+          curl --fail --location --retry 3 "$base/MODEL_CARD" -o models/en_US-joe-medium.MODEL_CARD
+      - name: Generate original screenplay, full TTS episode, and synchronized audio
+        run: |
+          FFMPEG_BIN="$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+          python -m clipping_factory.episode_pipeline \
+            --candidate examples/pilot_candidate.json \
+            --language en \
+            --voices config/voice_models.example.json \
+            --output-dir out/episode-en \
+            --seed pilot-2026-12-29 \
+            --ffmpeg-bin "$FFMPEG_BIN" \
+            --whisper-model tiny
+          python - <<'PY'
+          import json, wave
+          from pathlib import Path
+          root = Path("out/episode-en")
+          manifest = json.loads((root / "episode_manifest.json").read_text(encoding="utf-8"))
+          audio = root / manifest["voice_master"]
+          with wave.open(str(audio), "rb") as wav:
+              duration = wav.getnframes() / wav.getframerate()
+              assert wav.getframerate() == 24000
+              assert wav.getnchannels() == 1
+          assert manifest["scene_count"] == 18
+          assert manifest["audio_segment_count"] == 36
+          assert 240 <= duration <= 300
+          assert manifest["measured_duration_in_target_range"] is True
+          assert manifest["source_footage_downloaded"] is False
+          print(f"FULL EPISODE AUDIO PASS: {duration:.3f}s / 18 scenes / 36 utterances")
+          print(f"WORD ALIGNMENT: {manifest['word_timing_source']} accepted={manifest['word_alignment_accepted']}")
+          PY
+      - name: Upload full episode audio pilot
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightmare-factory-full-episode-audio-pilot
+          path: out/episode-en/
           if-no-files-found: error
           retention-days: 7
