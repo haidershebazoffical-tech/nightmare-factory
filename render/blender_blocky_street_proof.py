@@ -81,11 +81,6 @@ def animate_walk(pivot, phase, amplitude, fps, end_frame, axis="X"):
         angle = math.sin((frame / fps) * math.tau * 1.25 + phase) * amplitude
         pivot.rotation_euler[idx] = angle
         pivot.keyframe_insert(data_path=data_path, index=idx, frame=frame)
-    if pivot.animation_data and pivot.animation_data.action:
-        for fc in pivot.animation_data.action.fcurves:
-            for key in fc.keyframe_points:
-                key.interpolation = "LINEAR"
-            fc.modifiers.new("CYCLES")
 
 
 def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent):
