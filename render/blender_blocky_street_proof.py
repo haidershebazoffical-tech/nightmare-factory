@@ -17,6 +17,7 @@ def args_after_separator():
     parser.add_argument("--width", type=int, default=540)
     parser.add_argument("--height", type=int, default=960)
     parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--samples", type=int, default=2)
     return parser.parse_args(values)
 
 
@@ -345,6 +346,7 @@ def main():
     )
     scene.render.resolution_x = args.width
     scene.render.resolution_y = args.height
+    scene.eevee.taa_render_samples = max(1, min(16, args.samples))
     scene.render.filepath = str(frames_dir / "frame_")
     for frame in range(1, end_frame + 1):
         scene.frame_set(frame)
