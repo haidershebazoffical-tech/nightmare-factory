@@ -228,8 +228,9 @@ def build_scene(fps, end_frame):
         cube("Streetlamp arm", (x + (0.55 if x < 0 else -0.55), y, 4.8),
              (1.1, 0.10, 0.10), lamp_mat)
         ld = bpy.data.lights.new("Warm streetlamp", "AREA")
-        ld.energy = 95
+        ld.energy = 55
         ld.color = (1.0, 0.56, 0.30)
+        ld.use_shadow = False
         ld.shape = "DISK"
         ld.size = 2.2
         lo = bpy.data.objects.new("Warm streetlamp glow", ld)
@@ -265,14 +266,15 @@ def build_scene(fps, end_frame):
     camera.location.y = -11.9
     camera.location.z = 3.1
     camera.keyframe_insert(data_path="location", frame=end_frame)
-    camera.data.dof.use_dof = True
+    camera.data.dof.use_dof = False
     camera.data.dof.focus_object = bpy.data.objects.get("Mara_torso_jacket")
     camera.data.dof.aperture_fstop = 5.6
     bpy.context.scene.camera = camera
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 16
+    scene.eevee.taa_render_samples = 4
+    scene.render.use_persistent_data = True
     scene.render.resolution_x = 540
     scene.render.resolution_y = 960
     scene.render.resolution_percentage = 100
@@ -287,18 +289,8 @@ def build_scene(fps, end_frame):
     scene.render.use_file_extension = True
     scene.camera.data.lens = 48
     scene.render.filepath = "//frames/frame_"
-    # Filmic contrast and subtle bloom via compositor glare.
-    scene.use_nodes = True
-    tree = scene.node_tree
-    tree.nodes.clear()
-    rl = tree.nodes.new("CompositorNodeRLayers")
-    glare = tree.nodes.new("CompositorNodeGlare")
-    glare.glare_type = "FOG_GLOW"
-    glare.threshold = 1.8
-    glare.quality = "MEDIUM"
-    comp = tree.nodes.new("CompositorNodeComposite")
-    tree.links.new(rl.outputs["Image"], glare.inputs["Image"])
-    tree.links.new(glare.outputs["Image"], comp.inputs["Image"])
+    # Keep compositor disabled for fast, deterministic CPU rendering.
+    scene.use_nodes = False
     return scene
 
 
