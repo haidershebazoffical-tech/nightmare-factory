@@ -7,6 +7,8 @@ import math
 import os
 import random
 import sys
+import wave
+from array import array
 from pathlib import Path
 
 import bpy
@@ -22,6 +24,7 @@ def args_after_separator():
     parser.add_argument("--height", type=int, default=960)
     parser.add_argument("--fps", type=int, default=24)
     parser.add_argument("--samples", type=int, default=2)
+    parser.add_argument("--audio", type=Path, default=None)
     return parser.parse_args(values)
 
 
@@ -142,7 +145,7 @@ def add_rain(fps, end_frame):
 
 
 
-def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent):
+def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent, audio_path=None):
     root = empty("Mara_character_root", (0, -4.5, 0))
     cube("Mara_torso_jacket", (0, 0, 1.38), (0.72, 0.42, 0.92), jacket, root, 0.055)
     cube("Mara_scarf", (0, -0.235, 1.73), (0.48, 0.055, 0.13), accent, root, 0.018)
@@ -159,7 +162,29 @@ def make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, acce
         cube("Mara_eye_white", (x, -0.302, 0.32), (0.085, 0.025, 0.09), white, head)
         cube("Mara_pupil", (x, -0.321, 0.32), (0.035, 0.018, 0.055), dark, head)
         cube("Mara_brow", (x, -0.315, 0.42), (0.12, 0.025, 0.035), hair, head)
-    cube("Mara_mouth", (0, -0.307, 0.15), (0.11, 0.025, 0.025), dark, head)
+    mouth = cube("Mara_mouth", (0, -0.307, 0.15), (0.11, 0.025, 0.025), dark, head)
+    if audio_path:
+        # Amplitude-driven jaw opening from the actual narration waveform.
+        with wave.open(str(audio_path), "rb") as wav:
+            channels, sample_width, sample_rate = wav.getnchannels(), wav.getsampwidth(), wav.getframerate()
+            if sample_width != 2:
+                raise RuntimeError(f"Lip-sync QA: expected 16-bit PCM narration, got {sample_width * 8}-bit")
+            samples = array("h", wav.readframes(wav.getnframes()))
+            if sys.byteorder != "little":
+                samples.byteswap()
+        mono = [sum(samples[i:i + channels]) / channels for i in range(0, len(samples), channels)]
+        envelope = []
+        window = max(1, int(sample_rate * 0.045))
+        for frame in range(1, end_frame + 1):
+            center = int(((frame - 1) / fps) * sample_rate)
+            start, stop = max(0, center - window // 2), min(len(mono), center + window // 2)
+            chunk = mono[start:stop]
+            rms = math.sqrt(sum(value * value for value in chunk) / max(1, len(chunk))) if chunk else 0.0
+            envelope.append(rms)
+        peak = max(envelope, default=1.0) or 1.0
+        for frame, rms in enumerate(envelope, start=1):
+            mouth.scale.z = 0.35 + 2.2 * min(1.0, rms / peak)
+            mouth.keyframe_insert(data_path="scale", index=2, frame=frame)
     # Backpack, visible behind the torso.
     cube("Mara_backpack", (0, 0.29, 1.45), (0.48, 0.22, 0.63), dark, root, 0.04)
 
@@ -386,7 +411,7 @@ def build_scene(fps, end_frame):
     watcher_root.rotation_euler[2] = 0.08
     watcher_root.keyframe_insert(data_path="rotation_euler", index=2, frame=end_frame)
 
-    make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent)
+    make_mara(fps, end_frame, jacket, skin, hair, jeans, shoe, white, dark, accent, args.audio)
 
     # Low-key cinematic lighting.
     add_area("Cool moon key", (-4.5, -3.0, 7.5), (0, 1, 0.8), 900, (0.34, 0.48, 0.78), 7.0)
@@ -487,7 +512,7 @@ def main():
         raise RuntimeError(
             f"Camera horizontal-centering QA failed: start={start_x_offset}, end={end_x_offset}"
         )
-    # Cinematic-animation QA: watcher limbs/head and eye-light pulse must be keyed.
+    # Cinematic-animation QA: watcher limbs/head, eye-light pulse and narration-driven mouth must be keyed.
     for object_name in ("Watcher_left_leg_pivot", "Watcher_right_leg_pivot",
                         "Watcher_left_arm_pivot", "Watcher_right_arm_pivot",
                         "Watcher_head_pivot"):
@@ -501,6 +526,10 @@ def main():
     ) else None
     if not eye_action or not eye_action.fcurves:
         raise RuntimeError("Watcher eye-flare QA failed: missing animated emission strength")
+    mouth_obj = bpy.data.objects.get("Mara_mouth")
+    mouth_action = mouth_obj.animation_data.action if mouth_obj and mouth_obj.animation_data else None
+    if not mouth_action or not any(curve.data_path == "scale" for curve in mouth_action.fcurves):
+        raise RuntimeError("Lip-sync QA failed: narration-driven mouth scale animation is missing")
     camera_check = bpy.data.objects.get("Cinematic street camera")
     if not camera_check or not camera_check.data.dof.use_dof or not camera_check.data.dof.focus_object:
         raise RuntimeError("Depth-of-field QA failed: camera focus is not configured")
