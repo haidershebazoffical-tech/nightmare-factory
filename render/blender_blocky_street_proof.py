@@ -142,6 +142,9 @@ def add_area(name, location, target, energy, color, size):
     data.color = color
     data.shape = "DISK"
     data.size = size
+    # Soft stylized lighting does not need expensive per-frame shadow maps
+    # on the free software-rendered CI runner.
+    data.use_shadow = False
     obj = bpy.data.objects.new(name, data)
     bpy.context.collection.objects.link(obj)
     obj.location = location
@@ -220,6 +223,7 @@ def build_scene(fps, end_frame):
                         ld.color = (1.0, 0.28, 0.08)
                         ld.shape = "RECTANGLE"
                         ld.size = 2.0
+                        ld.use_shadow = False
                         lo = bpy.data.objects.new("Window warm spill", ld)
                         bpy.context.collection.objects.link(lo)
                         lo.location = (wx, front_y - 0.5, z)
@@ -287,7 +291,7 @@ def build_scene(fps, end_frame):
 
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.eevee.taa_render_samples = 4
+    scene.eevee.taa_render_samples = 2
     scene.render.use_persistent_data = True
     scene.render.resolution_x = 540
     scene.render.resolution_y = 960
