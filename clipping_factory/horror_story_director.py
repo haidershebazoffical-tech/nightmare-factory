@@ -183,6 +183,11 @@ def build_screenplay(candidate: VideoCandidate, language: str,
         duration = count / rate
         start, end = round(cursor, 3), round(cursor + duration, 3)
         shot_type, camera_motion, visual_action = visual
+        speaker = hero_name
+        if index == 5:
+            speaker = {"it": "Testimone", "en": "Local witness", "de": "Zeuge", "hi": "गवाह"}[language]
+        elif index in (11, 18):
+            speaker = {"it": "Voce registrata", "en": "Recorded voice", "de": "Aufgezeichnete Stimme", "hi": "रिकॉर्ड की गई आवाज़"}[language]
         scenes.append({
             "scene_id": f"{language}-scene-{index:02d}",
             "scene_number": index,
@@ -191,7 +196,7 @@ def build_screenplay(candidate: VideoCandidate, language: str,
             "estimated_duration_seconds": round(duration, 3),
             "timing_source": "estimated_from_script_words",
             "narration": narration,
-            "dialogue": [{"speaker": hero_name, "text": dialogue, "word_count": _word_count(dialogue)}],
+            "dialogue": [{"speaker": speaker, "text": dialogue, "word_count": _word_count(dialogue)}],
             "spoken_word_count": count,
             "visual_prompt": f"Polished Roblox-like blocky 3D horror machinima. {visual_action} Location continuity: {story['setting']}. Protagonist: {story['protagonist']}.",
             "camera": shot_type,
@@ -219,7 +224,7 @@ def build_screenplay(candidate: VideoCandidate, language: str,
         "variation_seed": variation_seed,
         "inspiration_credit": story["inspiration_credit"],
         "language": language,
-        "format": "youtube_longform_9_16_or_16_9",
+        "format": "youtube_longform_16_9",
         "target_duration_seconds": 270,
         "estimated_duration_seconds": duration,
         "spoken_word_count": total_words,
