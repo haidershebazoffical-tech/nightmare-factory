@@ -256,11 +256,11 @@ def build_scene(fps, end_frame):
 
     # A distant blocky watcher gives the shot a clear horror beat without obscuring Mara.
     shadow_mat = material("Watcher silhouette", (0.006, 0.008, 0.014), 0.98)
-    watcher_root = empty("Watcher_root", (-1.15, 2.2, 0.0))
+    watcher_root = empty("Watcher_root", (-1.9, 2.2, 0.0))
     # Keep the watcher offset from Mara's silhouette and let it advance with her,
     # so it reads as a separate threat rather than a second head above her.
     watcher_root.keyframe_insert(data_path="location", frame=1)
-    watcher_root.location = (-0.80, -0.7, 0.0)
+    watcher_root.location = (-1.35, -0.7, 0.0)
     watcher_root.keyframe_insert(data_path="location", frame=end_frame)
     cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
     cube("Watcher head", (0, -0.015, 2.18), (0.62, 0.55, 0.62), shadow_mat, watcher_root)
@@ -296,9 +296,9 @@ def build_scene(fps, end_frame):
     # while the street and lit window move through the background.
     # Keep the optical axis aligned with Mara's path. The earlier 3 m
     # lateral offset made her drift out of frame as perspective changed.
-    camera.location = (-1.05, -13.8, 4.0)
+    camera.location = (-1.05, -10.8, 4.0)
     camera.keyframe_insert(data_path="location", frame=1)
-    camera.location = (1.05, -16.7, 4.0)
+    camera.location = (1.05, -13.7, 4.0)
     camera.keyframe_insert(data_path="location", frame=end_frame)
     camera_target = empty("Camera_tracking_target", (0.0, 1.0, 1.35))
     camera_target.keyframe_insert(data_path="location", frame=1)
@@ -308,7 +308,7 @@ def build_scene(fps, end_frame):
     tracking.target = camera_target
     tracking.track_axis = "TRACK_NEGATIVE_Z"
     tracking.up_axis = "UP_Y"
-    camera.data.lens = 48
+    camera.data.lens = 54
     camera.data.dof.use_dof = False
     camera.data.dof.focus_object = bpy.data.objects.get("Mara_torso_jacket")
     camera.data.dof.aperture_fstop = 5.6
@@ -370,6 +370,15 @@ def main():
     if abs(start_x_offset - end_x_offset) > 0.05 or abs(end_x_offset) > 0.05:
         raise RuntimeError(
             f"Camera horizontal-centering QA failed: start={start_x_offset}, end={end_x_offset}"
+        )
+    watcher = bpy.data.objects.get("Watcher_root")
+    scene.frame_set(1)
+    watcher_start_x = watcher.location.x
+    scene.frame_set(end_frame)
+    watcher_end_x = watcher.location.x
+    if max(abs(watcher_start_x), abs(watcher_end_x)) < 1.0:
+        raise RuntimeError(
+            f"Watcher separation QA failed: watcher too close to centre ({watcher_start_x}, {watcher_end_x})"
         )
     camera = bpy.data.objects.get("Cinematic street camera")
     scene.frame_set(1)
