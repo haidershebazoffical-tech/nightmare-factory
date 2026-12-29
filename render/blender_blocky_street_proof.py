@@ -416,11 +416,12 @@ def build_scene(fps, end_frame, audio_path=None):
 
     # A distant blocky watcher gives the shot a clear horror beat without obscuring Mara.
     shadow_mat = material("Watcher silhouette", (0.006, 0.008, 0.014), 0.98)
-    watcher_root = empty("Watcher_root", (0.65, 2.2, 0.0))
+    watcher_root = empty("Watcher_root", (0.95, 2.2, 0.0))
+    watcher_root.scale = (0.82, 0.82, 0.82)
     # Keep the watcher offset from Mara's silhouette and let it advance with her,
     # so it reads as a separate threat rather than a second head above her.
     watcher_root.keyframe_insert(data_path="location", frame=1)
-    watcher_root.location = (0.65, -0.7, 0.0)
+    watcher_root.location = (0.95, -0.7, 0.0)
     watcher_root.keyframe_insert(data_path="location", frame=end_frame)
     cube("Watcher torso", (0, 0, 1.35), (0.78, 0.38, 1.25), shadow_mat, watcher_root)
     for wx in (-0.15, 0.15):
@@ -649,6 +650,14 @@ def main():
             raise RuntimeError(
                 f"Watcher-framing QA failed at frame {check_frame}: "
                 f"bounds={min_x:.3f},{min_y:.3f} to {max_x:.3f},{max_y:.3f}"
+            )
+        face_points = [world_to_camera_view(scene, camera_check, head_obj.matrix_world @ Vector(corner))
+                       for corner in head_obj.bound_box]
+        face_min_x, face_max_x = min(p.x for p in face_points), max(p.x for p in face_points)
+        if not (min_x > face_max_x + 0.02 or max_x < face_min_x - 0.02):
+            raise RuntimeError(
+                f"Watcher separation QA failed at frame {check_frame}: "
+                f"watcher x={min_x:.3f}..{max_x:.3f}, face x={face_min_x:.3f}..{face_max_x:.3f}"
             )
     print("WATCHER_FRAMING_QA_PASS: threat remains visible in portrait composition", flush=True)
     puddles = [obj for obj in bpy.data.objects if obj.name.startswith("Rain puddle ")]
