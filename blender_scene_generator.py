@@ -9,6 +9,8 @@ from mathutils import Vector
 
 WIDTH, HEIGHT = 540, 960
 FACE = math.pi / 2  # rotation that makes text face the camera
+FPS = 24
+SMOOTH = 3  # the workflow counts frames at 8 fps; render three times as many
 
 
 def material(name, color, emission=0.0, roughness=0.7):
@@ -167,6 +169,7 @@ def mix(a, b, t):
 def build_scene(index, destination, frame_count=24):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
+    frame_count *= SMOOTH
 
     black = material("black", (0.004, 0.004, 0.008), roughness=1.0)
     skin = material("skin", (0.80, 0.48, 0.20))
@@ -240,14 +243,14 @@ def build_scene(index, destination, frame_count=24):
             turn = ease((p - 0.2) * 5)
             neck.rotation_euler = (0.2 * turn, 0, 0.6 * turn)
             fear(hero, 0.45 * turn)
-            cell.location = (1.35 + (0.04 * math.sin(frame * 2.9) if ringing else 0), 0.15, 1.55)
-            cell.rotation_euler = (0, 0.18 * math.sin(frame * 2.3) if ringing else 0, 0)
+            cell.location = (1.35 + (0.04 * math.sin(seconds * 23) if ringing else 0), 0.15, 1.55)
+            cell.rotation_euler = (0, 0.18 * math.sin(seconds * 18) if ringing else 0, 0)
             fill.location = (1.35, -0.6, 1.7)
             fill.data.energy = 90 if ringing else 15
             eye, look = mix((0.8, -6.5, 2.6), (1.2, -4.0, 2.1), p), mix((0.4, 0, 2.0), (0.9, 0, 1.8), p)
         elif index == 2:  # close-up: his own name is calling
             fear(hero, 0.4 + 0.5 * ease(p))
-            cell.rotation_euler = (0, 0.05 * math.sin(frame * 2.6), 0)
+            cell.rotation_euler = (0, 0.05 * math.sin(seconds * 21), 0)
             pulse = 1 + 0.18 * abs(math.sin(seconds * 4))
             buttons[0].scale = (pulse, 1, pulse)
             eye, look = mix((0.5, -6.4, 2.4), (0.05, -4.6, 2.0), p), Vector((0.05, -2.3, 1.9))
@@ -288,7 +291,7 @@ def build_scene(index, destination, frame_count=24):
                 look = Vector((-0.2, ghost.location.y, 2.4))
                 shake = 0.08
 
-        camera.location = eye + Vector((shake * math.sin(frame * 2.1), 0, shake * math.cos(frame * 3.3)))
+        camera.location = eye + Vector((shake * math.sin(seconds * 17), 0, shake * math.cos(seconds * 26)))
         camera.rotation_euler = (look - camera.location).to_track_quat("-Z", "Y").to_euler()
         camera_data.lens = lens
         camera_data.keyframe_insert("lens", frame=frame)
@@ -304,10 +307,10 @@ def build_scene(index, destination, frame_count=24):
 
     engines = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys()
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "BLENDER_EEVEE"
-    scene.eevee.taa_render_samples = 8
+    scene.eevee.taa_render_samples = 4
     scene.render.resolution_x = WIDTH
     scene.render.resolution_y = HEIGHT
-    scene.render.fps = 8
+    scene.render.fps = FPS
     scene.frame_start = 1
     scene.frame_end = frame_count
     scene.render.image_settings.file_format = "PNG"

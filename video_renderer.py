@@ -12,7 +12,7 @@ from pathlib import Path
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont
 
-WIDTH, HEIGHT, FPS = 540, 960, 25
+WIDTH, HEIGHT, FPS = 540, 960, 24
 SAMPLE_RATE = 22050
 SCENE_SECONDS = 10
 VOICE_MAP = {
@@ -57,7 +57,7 @@ def build_captions(scenes, voice_seconds, words_per_caption=4):
         chunks = [" ".join(words[i:i + words_per_caption])
                   for i in range(0, len(words), words_per_caption)]
         total = sum(len(chunk) for chunk in chunks)
-        span = min(seconds, scene["end"] - scene["start"])
+        span = min(seconds, scene["end"] - scene["start"] - 0.3)
         start = scene["start"]
         for chunk in chunks:
             end = start + span * len(chunk) / total
@@ -142,6 +142,53 @@ def _impact(samples, start, amplitude=0.22):
         samples[pos] += rng.uniform(-1, 1) * amplitude * 0.12 * math.exp(-22 * t)
 
 
+def _swell(samples, start, duration, make, amplitude, curve=None):
+    """Add a generated sound with a fade-in/fade-out (or custom) envelope."""
+    first = max(0, int(start * SAMPLE_RATE))
+    last = min(len(samples), int((start + duration) * SAMPLE_RATE))
+    for pos in range(first, last):
+        t = (pos - first) / SAMPLE_RATE
+        x = t / duration
+        envelope = curve(x) if curve else math.sin(math.pi * x) ** 2
+        samples[pos] += amplitude * envelope * make(t)
+
+
+def _horror_layers(samples, duration):
+    """Wind, eerie pad, heartbeat, rising strings and a final jump-scare hit."""
+    rng = random.Random(666)
+    sine = lambda f, t: math.sin(2 * math.pi * f * t)
+
+    low = 0.0
+    for pos in range(len(samples)):
+        t = pos / SAMPLE_RATE
+        low += 0.035 * (rng.uniform(-1, 1) - low)
+        samples[pos] += low * (0.10 + 0.07 * sine(0.11, t))
+
+    # Dissonant minor-second pad that slowly breathes.
+    start = 0.0
+    while start < duration:
+        _swell(samples, start, 8.0,
+               lambda t: sine(220, t) + sine(233.1, t) + 0.5 * sine(110.5, t), 0.022)
+        start += 6.0
+
+    # Heartbeat that speeds up as the creature approaches.
+    beat = 30.0
+    while beat < min(duration, 57.5):
+        _tone(samples, beat, 0.22, 55, 0.30, decay=14)
+        _tone(samples, beat + 0.22, 0.20, 48, 0.22, decay=16)
+        beat += max(0.48, 1.15 - (beat - 30.0) * 0.027)
+
+    # Trembling strings, then a riser into the lunge at 58.2 seconds.
+    _swell(samples, 40.0, 12.0,
+           lambda t: (sine(622, t) + sine(659, t)) * (0.6 + 0.4 * sine(9, t)), 0.035)
+    _swell(samples, 54.5, 3.7,
+           lambda t: sine(180 + 130 * t, t) + 0.8 * rng.uniform(-1, 1), 0.13,
+           curve=lambda x: x ** 3)
+    _swell(samples, 58.2, 1.7,
+           lambda t: rng.uniform(-1, 1) + sine(740, t) + sine(785, t) + 1.5 * sine(52, t), 0.24,
+           curve=lambda x: min(1.0, x * 60) * (1 - x))
+
+
 def create_soundscape(destination, duration=60):
     """Build a royalty-free synthetic horror bed and timed diegetic sound effects."""
     count = int(duration * SAMPLE_RATE)
@@ -187,6 +234,8 @@ def create_soundscape(destination, duration=60):
     _tone(samples, 52.0, 1.8, 48, 0.13, decay=1.1)
     _impact(samples, 57.0, 0.34)
 
+    _horror_layers(samples, duration)
+
     destination.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(destination), "wb") as wav:
         wav.setnchannels(1)
@@ -201,21 +250,42 @@ def create_soundscape(destination, duration=60):
 
 
 async def create_voice(text, voice, destination):
-    await edge_tts.Communicate(text, voice, rate="+5%", volume="+0%").save(str(destination))
+    await edge_tts.Communicate(text, voice, rate="+4%", pitch="-14Hz", volume="+0%").save(str(destination))
+
+
+def add_music(soundscape, music=Path("music.mp3"), duration=60):
+    """Lay a music track, looped if short, under the effects when music.mp3 exists."""
+    if not music.exists():
+        return soundscape
+    mixed = soundscape.with_name("soundscape_with_music.wav")
+    run_command([
+        "ffmpeg", "-y", "-i", str(soundscape), "-stream_loop", "-1", "-i", str(music),
+        "-filter_complex",
+        f"[1:a]loudnorm=I=-18:TP=-2,afade=t=out:st={duration - 2}:d=2[m];"
+        "[0:a]volume=0.7[fx];[fx][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92",
+        "-t", str(duration), "-ar", str(SAMPLE_RATE), "-ac", "1", str(mixed),
+    ])
+    return mixed
+
+
+def voice_filter(voice_file):
+    """Speed up narration that would overrun its scene, then pad with silence."""
+    tempo = max(1.0, media_seconds(voice_file) / (SCENE_SECONDS - 0.3))
+    return f"[2:a]atempo={tempo:.3f},aecho=0.8:0.7:55:0.16,apad,asplit=2[voice][key];"
 
 
 def _render_clip(frame_pattern, first_frame, voice_file, soundscape, clip, scene_index):
     start = scene_index * SCENE_SECONDS
     audio_filter = (
-        "[2:a]volume=1.0,asplit=2[voice][key];"
-        "[1:a]volume=0.62[ambience];"
+        voice_filter(voice_file) +
+        "[1:a]volume=0.9[ambience];"
         "[ambience][key]sidechaincompress=threshold=0.035:ratio=4:attack=20:release=350[ducked];"
         "[ducked][voice]amix=inputs=2:duration=first:dropout_transition=0,"
         "alimiter=limit=0.92[audio]"
     )
     run_command([
         "ffmpeg", "-y",
-        "-framerate", "8", "-start_number", "1", "-i", str(frame_pattern),
+        "-framerate", "24", "-start_number", "1", "-i", str(frame_pattern),
         "-ss", str(start), "-t", str(SCENE_SECONDS), "-i", str(soundscape),
         "-i", str(voice_file),
         "-filter_complex", audio_filter,
@@ -246,7 +316,7 @@ def render(language="en", output_root="output"):
     subtitle_path = root / "videos" / f"{language}.srt"
     subtitle_path.parent.mkdir(parents=True, exist_ok=True)
 
-    soundscape = create_soundscape(work / "horror_soundscape.wav", duration=60)
+    soundscape = add_music(create_soundscape(work / "horror_soundscape.wav", duration=60))
     clips = []
     for index, scene in enumerate(scenes):
         frame = work / f"scene_{index + 1}.png"
@@ -265,7 +335,8 @@ def render(language="en", output_root="output"):
                 draw_scene(scene, index, frame)
             zoom = "scale=720:1280,zoompan=z='min(zoom+0.0007,1.08)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p"
             audio_filter = (
-                "[2:a]volume=1.0,asplit=2[voice][key];[1:a]volume=0.62[ambience];"
+                voice_filter(voice_file) +
+                "[1:a]volume=0.9[ambience];"
                 "[ambience][key]sidechaincompress=threshold=0.035:ratio=4:attack=20:release=350[ducked];"
                 "[ducked][voice]amix=inputs=2:duration=first:dropout_transition=0,"
                 "alimiter=limit=0.92[audio]"
@@ -292,7 +363,8 @@ def render(language="en", output_root="output"):
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
         "-vf", f"subtitles='{sub_path}':force_style='FontName=DejaVu Sans,FontSize=13,Bold=1,Outline=1.5,Alignment=2,MarginV=55'",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-        "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(final_path),
+        "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "44100",
+        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(final_path),
     ])
     return final_path
 
