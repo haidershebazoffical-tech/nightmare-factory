@@ -1,263 +1,321 @@
-"""Render six procedural 3D horror keyframes with Blender in background mode."""
+"""Render six blocky (Roblox-style) 3D horror shots with Blender in background mode."""
 import json
 import math
 import sys
 from pathlib import Path
+
 import bpy
 from mathutils import Vector
 
 WIDTH, HEIGHT = 540, 960
+FACE = math.pi / 2  # rotation that makes text face the camera
 
 
-def material(name, color, metallic=0.0, roughness=0.8, emission=0.0):
+def material(name, color, emission=0.0, roughness=0.7):
     mat = bpy.data.materials.new(name)
-    mat.diffuse_color = (*color, 1)
     mat.use_nodes = True
-    bs = mat.node_tree.nodes.get("Principled BSDF")
-    bs.inputs["Base Color"].default_value = (*color, 1)
-    bs.inputs["Metallic"].default_value = metallic
-    bs.inputs["Roughness"].default_value = roughness
+    node = mat.node_tree.nodes.get("Principled BSDF")
+    node.inputs["Base Color"].default_value = (*color, 1)
+    node.inputs["Roughness"].default_value = roughness
     if emission:
-        bs.inputs["Emission Color"].default_value = (*color, 1)
-        bs.inputs["Emission Strength"].default_value = emission
+        node.inputs["Emission Color"].default_value = (*color, 1)
+        node.inputs["Emission Strength"].default_value = emission
     return mat
 
 
-def cube(name, location, scale, mat, bevel=0.0):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=location)
+def empty(name, location, parent=None):
+    obj = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(obj)
+    obj.location = location
+    obj.parent = parent
+    return obj
+
+
+def box(location, size, mat, parent=None, bevel=0.03):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 0))
     obj = bpy.context.object
-    obj.name = name
-    obj.dimensions = scale
+    obj.dimensions = size
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    obj.location = location
+    obj.parent = parent
     obj.data.materials.append(mat)
     if bevel:
-        mod = obj.modifiers.new("Soft edges", "BEVEL")
+        mod = obj.modifiers.new("edges", "BEVEL")
         mod.width = bevel
         mod.segments = 2
     return obj
 
 
-def sphere(name, location, scale, mat):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=12, location=location)
-    obj = bpy.context.object
-    obj.name = name
-    obj.scale = scale
-    obj.data.materials.append(mat)
-    bpy.ops.object.shade_smooth()
-    return obj
-
-
-def cylinder_between(name, a, b, radius, mat):
-    direction = Vector(b) - Vector(a)
-    midpoint = (Vector(a) + Vector(b)) / 2
-    bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=radius, depth=direction.length, location=midpoint)
-    obj = bpy.context.object
-    obj.name = name
-    obj.rotation_mode = "QUATERNION"
-    obj.rotation_quaternion = direction.to_track_quat("Z", "Y")
-    obj.data.materials.append(mat)
-    return obj
-
-
-def add_text(body, location, size, mat):
-    bpy.ops.object.text_add(location=location, rotation=(1.15, 0, 0))
+def text(body, location, size, mat, parent=None):
+    bpy.ops.object.text_add(location=(0, 0, 0))
     obj = bpy.context.object
     obj.data.body = body
     obj.data.size = size
-    obj.data.extrude = 0.001
+    obj.data.align_x = "CENTER"
+    obj.data.align_y = "CENTER"
+    obj.location = location
+    obj.rotation_euler = (FACE, 0, 0)
+    obj.parent = parent
     obj.data.materials.append(mat)
     return obj
 
 
-def point_camera(camera, target):
-    camera.rotation_euler = (Vector(target) - camera.location).to_track_quat("-Z", "Y").to_euler()
+def character(name, location, mats):
+    """Blocky avatar facing the camera (-Y). Joints are empties so limbs swing naturally."""
+    skin, shirt, pants, dark, white = mats
+    root = empty(name, location)
+    for x in (-0.23, 0.23):
+        box((x, 0, 0.45), (0.44, 0.45, 0.9), pants, root)
+    body = empty(name + " body", (0, 0, 0.9), root)
+    box((0, 0, 0.5), (0.92, 0.48, 1.0), shirt, body)
+    arms = []
+    for x in (-0.68, 0.68):
+        shoulder = empty(name + " shoulder", (x, 0, 0.92), body)
+        box((0, 0, -0.32), (0.42, 0.44, 0.78), shirt, shoulder)
+        box((0, 0, -0.82), (0.40, 0.42, 0.24), skin, shoulder)
+        arms.append(shoulder)
+    neck = empty(name + " neck", (0, 0, 1.03), body)
+    box((0, 0, 0.36), (0.72, 0.66, 0.70), skin, neck, bevel=0.14)
+    box((0, 0.03, 0.74), (0.80, 0.74, 0.20), dark, neck, bevel=0.06)
+    box((0, 0.34, 0.45), (0.80, 0.12, 0.68), dark, neck)
+    eyes, pupils, brows = [], [], []
+    for x in (-0.17, 0.17):
+        eyes.append(box((x, -0.34, 0.43), (0.19, 0.03, 0.17), white, neck, bevel=0.04))
+        pupils.append(box((x, -0.36, 0.43), (0.08, 0.03, 0.10), dark, neck, bevel=0.02))
+        brows.append(box((x, -0.35, 0.58), (0.23, 0.04, 0.05), dark, neck, bevel=0))
+    mouth = box((0, -0.34, 0.18), (0.26, 0.03, 0.05), dark, neck, bevel=0.02)
+    return {"root": root, "body": body, "arms": arms, "neck": neck,
+            "eyes": eyes, "pupils": pupils, "brows": brows, "mouth": mouth}
+
+
+def fear(hero, amount):
+    """0 = calm, 1 = terrified."""
+    for side, eye in zip((-1, 1), hero["eyes"]):
+        eye.scale = (1 + 0.15 * amount, 1, 1 + 0.45 * amount)
+    for pupil in hero["pupils"]:
+        pupil.scale = (1 - 0.45 * amount, 1, 1 - 0.45 * amount)
+    for side, brow in zip((-1, 1), hero["brows"]):
+        brow.rotation_euler[1] = side * 0.35 * amount
+        brow.location.z = 0.58 + 0.07 * amount
+    hero["mouth"].scale = (1 - 0.2 * amount, 1, 1 + 4.0 * amount)
+
+
+def monster(location, mats):
+    black, red = mats
+    root = empty("monster", location)
+    box((0, 0, 1.45), (1.15, 0.5, 1.7), black, root)
+    for x in (-0.3, 0.3):
+        box((x, 0, 0.3), (0.42, 0.45, 0.9), black, root)
+    for x in (-0.8, 0.8):
+        box((x, 0, 1.15), (0.34, 0.4, 2.0), black, root)
+    head = empty("monster head", (0, 0, 2.75), root)
+    box((0, 0, 0), (1.0, 0.7, 0.9), black, head, bevel=0.1)
+    for x in (-0.22, 0.22):
+        box((x, -0.37, 0.1), (0.2, 0.03, 0.09), red, head, bevel=0.02)
+    box((0, -0.36, -0.22), (0.62, 0.03, 0.16), red, head, bevel=0)
+    for i in range(6):
+        box((-0.26 + i * 0.104, -0.385, -0.17 - 0.09 * (i % 2)), (0.05, 0.02, 0.09), black, head, bevel=0)
+    return root
+
+
+def phone(location, mats, big=False):
+    black, screen, white, green, red = mats
+    root = empty("phone", location)
+    box((0, 0, 0), (0.62, 0.08, 1.16), black, root, bevel=0.06)
+    box((0, -0.045, 0), (0.54, 0.015, 1.04), screen, root, bevel=0)
+    text("DANIEL", (0, -0.062, 0.25), 0.13, white, root)
+    text("3:00", (0, -0.062, 0.43), 0.09, white, root)
+    buttons = [box((-0.14, -0.062, -0.33), (0.16, 0.02, 0.16), green, root, bevel=0.07),
+               box((0.14, -0.062, -0.33), (0.16, 0.02, 0.16), red, root, bevel=0.07)]
+    return root, buttons
+
+
+def room(mats):
+    wall, floor, wood, sheet, black, moon = mats
+    box((0, 0, -0.1), (16, 16, 0.2), floor, bevel=0)
+    box((0, 3.6, 4), (16, 0.2, 9), wall, bevel=0)
+    box((-1.9, 3.45, 3.3), (1.9, 0.08, 2.2), moon, bevel=0)
+    box((-1.9, 3.38, 3.3), (0.08, 0.08, 2.3), wood, bevel=0)
+    box((-1.9, 3.38, 3.3), (2.0, 0.08, 0.08), wood, bevel=0)
+    box((2.2, 3.35, 1.7), (1.4, 0.2, 3.4), wood)
+    box((-1.0, 1.0, 0.3), (2.6, 1.8, 0.6), wood)
+    box((-1.0, 1.0, 0.72), (2.5, 1.7, 0.25), sheet, bevel=0.1)
+    box((-1.8, 1.0, 0.95), (0.7, 1.2, 0.22), moon if False else sheet, bevel=0.1)
+    box((1.35, 0.5, 0.45), (0.8, 0.7, 0.9), wood)
+
+
+def light(kind, location, energy, color, target=None, size=1.0):
+    bpy.ops.object.light_add(type=kind, location=location)
+    lamp = bpy.context.object
+    lamp.data.energy = energy
+    lamp.data.color = color
+    if kind == "AREA":
+        lamp.data.size = size
+        lamp.rotation_euler = (Vector(target) - lamp.location).to_track_quat("-Z", "Y").to_euler()
+    return lamp
+
+
+def ease(t):
+    t = max(0.0, min(1.0, t))
+    return t * t * (3 - 2 * t)
+
+
+def mix(a, b, t):
+    return Vector(a).lerp(Vector(b), ease(t))
 
 
 def build_scene(index, destination, frame_count=24):
-    bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.object.delete(use_global=False)
-    for datablocks in (bpy.data.materials, bpy.data.cameras, bpy.data.lights, bpy.data.curves, bpy.data.meshes):
-        for block in list(datablocks):
-            if block.users == 0:
-                datablocks.remove(block)
-
-    wall = material("Midnight blue plaster", (0.025, 0.035, 0.065))
-    floor = material("Dark timber", (0.045, 0.032, 0.03))
-    wood = material("Old mahogany", (0.12, 0.065, 0.05))
-    fabric = material("Worn charcoal fabric", (0.055, 0.065, 0.085))
-    skin = material("Muted skin", (0.34, 0.20, 0.15))
-    hair = material("Almost black hair", (0.012, 0.012, 0.018))
-    black = material("Entity darkness", (0.001, 0.002, 0.005))
-    glow = material("Cold moonlight", (0.55, 0.68, 0.9), emission=2.2)
-    screen = material("Phone glow", (0.06, 0.22, 0.34), emission=1.4)
-    eye = material("Pale eyes", (0.8, 0.82, 0.88), emission=0.4)
-
-    cube("Bedroom floor", (0, 0, -0.12), (7, 8, 0.2), floor)
-    cube("Back wall", (0, 2.8, 2.1), (7, 0.18, 4.2), wall)
-    cube("Left wall", (-3.5, -0.4, 2.1), (0.18, 6.4, 4.2), wall)
-    cube("Right wall", (3.5, -0.4, 2.1), (0.18, 6.4, 4.2), wall)
-
-    # Window and moon.
-    cube("Window recess", (-1.55, 2.68, 2.65), (1.7, 0.08, 1.8), black)
-    cube("Window glass", (-1.55, 2.61, 2.65), (1.48, 0.04, 1.58), screen)
-    cube("Window vertical frame", (-1.55, 2.54, 2.65), (0.055, 0.08, 1.65), wood)
-    cube("Window horizontal frame", (-1.55, 2.54, 2.65), (1.55, 0.08, 0.055), wood)
-    sphere("Moon", (-1.92, 2.48, 3.0), (0.28, 0.06, 0.28), glow)
-
-    # Bed and nightstand.
-    cube("Bed base", (-0.55, 1.05, 0.38), (2.5, 1.7, 0.55), wood, 0.08)
-    cube("Mattress", (-0.55, 0.98, 0.72), (2.48, 1.65, 0.22), fabric, 0.08)
-    cube("Pillow", (-0.55, 1.55, 0.88), (0.85, 0.48, 0.16), skin, 0.06)
-    cube("Nightstand", (1.75, 1.0, 0.55), (0.85, 0.75, 1.05), wood, 0.05)
-
-    # Daniel: simple but volumetric stylized human figure.
-    head = sphere("Daniel head", (-0.45, -0.05, 1.92), (0.42, 0.38, 0.5), skin)
-    hair_obj = sphere("Daniel hair", (-0.45, -0.01, 2.23), (0.43, 0.39, 0.26), hair)
-    torso = sphere("Daniel torso", (-0.45, 0.0, 1.15), (0.55, 0.32, 0.72), fabric)
-    left_arm = cylinder_between("Daniel left arm", (-0.86, 0.0, 1.55), (-1.05, -0.05, 0.85), 0.13, fabric)
-    right_arm = cylinder_between("Daniel right arm", (-0.05, 0.0, 1.55), (0.12, -0.25, 1.05), 0.13, fabric)
-    left_hand = sphere("Daniel left hand", (-1.05, -0.05, 0.82), (0.13, 0.12, 0.15), skin)
-    right_hand = sphere("Daniel right hand", (0.12, -0.25, 1.04), (0.13, 0.12, 0.15), skin)
-    left_eye = sphere("Daniel left eye", (-0.59, -0.395, 1.99), (0.045, 0.025, 0.06), eye)
-    right_eye = sphere("Daniel right eye", (-0.31, -0.395, 1.99), (0.045, 0.025, 0.06), eye)
-    mouth = sphere("Daniel mouth", (-0.45, -0.415, 1.77), (0.075, 0.025, 0.025), black)
-    left_brow = sphere("Daniel left eyebrow", (-0.59, -0.405, 2.09), (0.09, 0.025, 0.025), hair)
-    right_brow = sphere("Daniel right eyebrow", (-0.31, -0.405, 2.09), (0.09, 0.025, 0.025), hair)
-
-    # Phone in foreground, with a scene-dependent screen message.
-    phone = cube("Phone body", (1.25, -1.05, 0.12), (0.48, 0.78, 0.09), black, 0.06)
-    phone_screen = cube("Phone display", (1.25, -1.05, 0.17), (0.39, 0.65, 0.018), screen)
-    if index == 0:
-        add_text("03:00", (1.08, -0.73, 0.19), 0.09, eye)
-    elif index >= 3:
-        add_text("BEHIND YOU", (0.98, -0.73, 0.19), 0.052, eye)
-    else:
-        add_text("INCOMING", (1.02, -0.73, 0.19), 0.065, eye)
-
-    # The shadow grows and approaches across the final three scenes.
-    shadow_parts = []
-    if index >= 3:
-        size = 0.9 + (index - 3) * 0.42
-        x = 1.65 - (index - 3) * 0.22
-        shadow_head = sphere("The shadow head", (x, 1.9, 2.0), (0.42 * size, 0.22, 0.52 * size), black)
-        shadow_body = sphere("The shadow body", (x, 1.92, 0.95), (0.62 * size, 0.25, 1.0 * size), black)
-        shadow_left = cylinder_between("Shadow left arm", (x - 0.35, 1.88, 1.5), (x - 0.75 * size, 1.65, 0.45), 0.16 * size, black)
-        shadow_right = cylinder_between("Shadow right arm", (x + 0.35, 1.88, 1.5), (x + 0.75 * size, 1.65, 0.45), 0.16 * size, black)
-        shadow_parts = [shadow_head, shadow_body, shadow_left, shadow_right]
-
-    # 3D digital clock.
-    add_text("03:00 AM", (0.95, 2.66, 3.55), 0.2, glow)
-
-    bpy.ops.object.light_add(type="AREA", location=(-1.8, -1.2, 3.6))
-    key = bpy.context.object
-    key.name = "Cold moonlight"
-    key.data.energy = 420
-    key.data.shape = "DISK"
-    key.data.size = 4.0
-    point_camera(key, (-0.4, 1.0, 1.0))
-
-    bpy.ops.object.light_add(type="POINT", location=(1.4, -0.8, 1.8))
-    fill = bpy.context.object
-    fill.name = "Phone spill"
-    fill.data.energy = 35
-    fill.data.color = (0.18, 0.35, 0.65)
-    fill.data.shadow_soft_size = 1.2
-
-    bpy.ops.object.camera_add(location=(0.0, -7.5, 2.7))
-    camera = bpy.context.object
-    camera.name = "Animated horror camera"
-    camera.data.lens = 42
-    point_camera(camera, (0.0, 1.0, 1.65))
-    bpy.context.scene.camera = camera
-
+    bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys() else "BLENDER_EEVEE"
-    if hasattr(scene, "eevee"):
-        scene.eevee.taa_render_samples = 8
+
+    black = material("black", (0.004, 0.004, 0.008), roughness=1.0)
+    skin = material("skin", (0.80, 0.48, 0.20))
+    shirt = material("shirt", (0.03, 0.18, 0.55))
+    pants = material("pants", (0.03, 0.04, 0.07))
+    dark = material("hair", (0.025, 0.012, 0.006))
+    white = material("white", (0.9, 0.9, 0.9), emission=0.5)
+    wall = material("wall", (0.07, 0.09, 0.17))
+    floor = material("floor", (0.09, 0.05, 0.035))
+    wood = material("wood", (0.17, 0.075, 0.035))
+    sheet = material("sheet", (0.25, 0.27, 0.36))
+    moon = material("moon", (0.25, 0.45, 0.85), emission=1.2)
+    red = material("red", (1.0, 0.01, 0.01), emission=5.0)
+    green = material("green", (0.02, 0.6, 0.1), emission=1.5)
+    screen = material("screen", (0.02, 0.09, 0.22), emission=1.0)
+
+    room((wall, floor, wood, sheet, black, moon))
+    hero = character("Daniel", (0, 0, 0), (skin, shirt, pants, dark, white))
+    cell_mats = (black, screen, white, green, red)
+    clock = empty("clock", (0.55, 3.45, 4.1))
+    box((0, 0, 0), (1.3, 0.08, 0.55), black, clock)
+    text("03:00", (0, -0.06, 0), 0.4, red, clock)
+
+    cell = ghost = hand = None
+    buttons = []
+    if index == 1:
+        cell, buttons = phone((1.35, 0.15, 1.55), cell_mats)
+    elif index == 2:
+        cell, buttons = phone((0.05, -2.3, 1.95), cell_mats)
+    elif index >= 3:
+        cell, buttons = phone((0, -0.05, -0.85), cell_mats)
+        cell.parent = hero["arms"][1]
+        cell.scale = (0.55, 0.55, 0.55)
+        cell.rotation_euler = (math.pi, 0, 0)
+    if index >= 3:
+        ghost = monster((1.4, 2.6, 0), (black, red))
+    if index == 5:
+        hand = empty("hand", (-1.5, 0.4, 2.3))
+        box((0, 0, 0), (0.5, 0.3, 0.3), black, hand)
+        for i in range(4):
+            box((0.36, -0.12, 0.12 - i * 0.09), (0.34, 0.07, 0.065), black, hand, bevel=0.01)
+
+    key = light("AREA", (-3, -4, 5), 260, (0.55, 0.68, 1.0), (0, 0, 1.5), 3.0)
+    light("AREA", (2.5, 2.0, 4), 180, (0.25, 0.4, 1.0), (0, 0, 2), 1.5)
+    fill = light("POINT", (0.8, -1.6, 1.8), 40, (0.4, 0.65, 1.0))
+    alarm = light("POINT", (1.4, 1.6, 2.6), 0, (1.0, 0.03, 0.02))
+
+    camera_data = bpy.data.cameras.new("camera")
+    camera = bpy.data.objects.new("camera", camera_data)
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+
+    for frame in range(1, frame_count + 1):
+        p = (frame - 1) / max(1, frame_count - 1)
+        seconds = p * 10
+        root, neck, body = hero["root"], hero["neck"], hero["body"]
+        left, right = hero["arms"]
+        neck.rotation_euler = (0, 0, 0)
+        body.location.z = 0.9 + 0.015 * math.sin(seconds * 2.2)
+        left.rotation_euler = (0, 0.06, 0)
+        right.rotation_euler = (0, -0.06, 0)
+        shake = 0.0
+        lens = 45
+
+        if index == 0:  # wide shot: alone, looking around
+            fear(hero, 0.2 * ease(p))
+            neck.rotation_euler[2] = 0.7 * math.sin(p * math.pi * 2)
+            eye, look = mix((1.8, -9.0, 3.4), (0, -6.2, 2.7), p), Vector((0, 0.5, 1.9))
+        elif index == 1:  # phone buzzes, head snaps towards it
+            ringing = math.sin(seconds * 3.5) > -0.3
+            turn = ease((p - 0.2) * 5)
+            neck.rotation_euler = (0.2 * turn, 0, 0.6 * turn)
+            fear(hero, 0.45 * turn)
+            cell.location = (1.35 + (0.04 * math.sin(frame * 2.9) if ringing else 0), 0.15, 1.55)
+            cell.rotation_euler = (0, 0.18 * math.sin(frame * 2.3) if ringing else 0, 0)
+            fill.location = (1.35, -0.6, 1.7)
+            fill.data.energy = 90 if ringing else 15
+            eye, look = mix((0.8, -6.5, 2.6), (1.2, -4.0, 2.1), p), mix((0.4, 0, 2.0), (0.9, 0, 1.8), p)
+        elif index == 2:  # close-up: his own name is calling
+            fear(hero, 0.4 + 0.5 * ease(p))
+            cell.rotation_euler = (0, 0.05 * math.sin(frame * 2.6), 0)
+            pulse = 1 + 0.18 * abs(math.sin(seconds * 4))
+            buttons[0].scale = (pulse, 1, pulse)
+            eye, look = mix((0.5, -6.4, 2.4), (0.05, -4.6, 2.0), p), Vector((0.05, -2.3, 1.9))
+            lens = 55
+        elif index == 3:  # he answers, something rises behind him
+            right.rotation_euler = (-2.35, -0.35, 0)
+            neck.rotation_euler[1] = 0.12
+            fear(hero, ease(p * 1.3))
+            rise = ease((p - 0.25) * 1.8)
+            ghost.location = (1.25, 2.6 - 1.0 * rise, -3.2 + 3.2 * rise)
+            alarm.data.energy = 120 * rise
+            eye, look = mix((-1.6, -6.4, 2.5), (-0.3, -5.6, 2.8), p), Vector((0.3, 0.6, 2.2))
+        elif index == 4:  # frozen, the thing closes in
+            right.rotation_euler = (-2.35, -0.35, 0)
+            fear(hero, 1.0)
+            for pupil in hero["pupils"]:
+                pupil.location.x = (-0.17 if pupil.location.x < 0 else 0.17) + 0.04 * ease(p * 2)
+            neck.rotation_euler[2] = -0.35 * ease((p - 0.65) * 3)
+            ghost.location = (1.0 - 0.2 * p, 2.4 - 1.5 * ease(p), 0)
+            alarm.data.energy = 60 + 140 * abs(math.sin(seconds * 3)) * p
+            shake = 0.025 * p
+            eye, look = mix((0.2, -5.4, 2.4), (0, -3.6, 2.4), p), Vector((0.15, 0, 2.35))
+        else:  # hand on the shoulder, then jump scare
+            fear(hero, 1.0)
+            ghost.location = (-0.35, 1.3, 0)
+            hand.location = mix((-1.7, 0.7, 2.9), (-0.98, -0.3, 1.9), (p - 0.1) / 0.45)
+            neck.rotation_euler[2] = 0.5 * ease((p - 0.55) * 5)
+            alarm.data.energy = 250 if int(seconds * 5) % 2 and p > 0.5 else 40
+            key.data.energy = 30 if int(seconds * 7) % 3 == 0 and p > 0.5 else 260
+            eye, look = mix((0, -6.0, 2.7), (-0.2, -4.8, 2.5), p), Vector((-0.2, 0, 2.3))
+            if p > 0.82:  # the face lunges at the camera
+                lunge = ease((p - 0.82) / 0.1)
+                root.location = (6, 0, 0)
+                hand.location = (6, 0, 0)
+                ghost.location = (-0.2, 1.3 - 3.5 * lunge, -0.3)
+                alarm.location = (0.8, -4.4, 3.2)
+                alarm.data.energy = 130
+                look = Vector((-0.2, ghost.location.y, 2.4))
+                shake = 0.08
+
+        camera.location = eye + Vector((shake * math.sin(frame * 2.1), 0, shake * math.cos(frame * 3.3)))
+        camera.rotation_euler = (look - camera.location).to_track_quat("-Z", "Y").to_euler()
+        camera_data.lens = lens
+        camera_data.keyframe_insert("lens", frame=frame)
+
+        moving = [camera, root, body, neck, left, right, hero["mouth"], cell, ghost, hand]
+        moving += hero["eyes"] + hero["pupils"] + hero["brows"] + buttons
+        for obj in filter(None, moving):
+            for path in ("location", "rotation_euler", "scale"):
+                obj.keyframe_insert(path, frame=frame)
+        for lamp in (key, fill, alarm):
+            lamp.data.keyframe_insert("energy", frame=frame)
+            lamp.keyframe_insert("location", frame=frame)
+
+    engines = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys()
+    scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "BLENDER_EEVEE"
+    scene.eevee.taa_render_samples = 8
     scene.render.resolution_x = WIDTH
     scene.render.resolution_y = HEIGHT
-    scene.render.resolution_percentage = 80
     scene.render.fps = 8
     scene.frame_start = 1
     scene.frame_end = frame_count
     scene.render.image_settings.file_format = "PNG"
-    scene.render.image_settings.color_mode = "RGBA"
-    scene.render.film_transparent = False
-    scene.world.color = (0.004, 0.006, 0.015)
+    world = bpy.data.worlds.new("night")
+    world.color = (0.01, 0.014, 0.035)
+    scene.world = world
     scene.view_settings.view_transform = "Standard"
-    scene.view_settings.look = "Medium High Contrast"
-    scene.camera.data.lens = 42
     scene.render.filepath = str(destination.parent / f"{destination.stem}_frame_")
-    scene.camera.data.dof.use_dof = True
-    scene.camera.data.dof.focus_object = bpy.data.objects.get("Daniel head")
-    scene.camera.data.dof.aperture_fstop = 3.2
-
-    # Multi-beat character acting, phone vibration, creature movement and camera language.
-    key_frames = sorted(set([1, max(2, frame_count // 4), max(3, frame_count // 2),
-                             max(4, (frame_count * 3) // 4), frame_count]))
-    for beat, frame in enumerate(key_frames):
-        scene.frame_set(frame)
-        progress = (frame - 1) / max(1, frame_count - 1)
-        camera.location = (0.10 * math.sin(progress * 6.28), -7.5 + 0.62 * progress,
-                           2.7 + 0.10 * progress + 0.035 * math.sin(progress * 12.56))
-        point_camera(camera, (-0.10 + 0.10 * progress, 1.0, 1.65 + 0.08 * progress))
-        camera.keyframe_insert(data_path="location")
-        camera.keyframe_insert(data_path="rotation_euler")
-
-        head.rotation_euler[2] = [0.0, 0.12, -0.08, -0.30, -0.48][beat]
-        head.rotation_euler[0] = [0.0, 0.02, -0.04, 0.08, 0.14][beat]
-        head.location.z = [1.92, 1.94, 1.90, 1.84, 1.88][beat]
-        head.keyframe_insert(data_path="rotation_euler")
-        head.keyframe_insert(data_path="location")
-        hair_obj.rotation_euler = head.rotation_euler
-        hair_obj.location.z = head.location.z + 0.31
-        hair_obj.keyframe_insert(data_path="rotation_euler")
-        hair_obj.keyframe_insert(data_path="location")
-
-        torso.location.z = [1.15, 1.18, 1.12, 1.05, 1.10][beat]
-        torso.rotation_euler[1] = [0.0, 0.03, -0.04, 0.10, 0.16][beat]
-        torso.keyframe_insert(data_path="location")
-        torso.keyframe_insert(data_path="rotation_euler")
-        left_arm.rotation_euler[1] = [0.0, -0.08, 0.12, 0.30, 0.18][beat]
-        right_arm.rotation_euler[1] = [0.0, 0.10, -0.15, -0.38, -0.20][beat]
-        left_arm.keyframe_insert(data_path="rotation_euler")
-        right_arm.keyframe_insert(data_path="rotation_euler")
-        left_hand.location.z = [0.82, 0.88, 0.80, 0.95, 1.02][beat]
-        right_hand.location.z = [1.04, 1.10, 1.00, 1.18, 1.25][beat]
-        left_hand.keyframe_insert(data_path="location")
-        right_hand.keyframe_insert(data_path="location")
-
-        eye_scale = (0.045, 0.025, 0.06) if beat in (0, 4) else (0.045, 0.025, 0.035)
-        left_eye.scale = eye_scale
-        right_eye.scale = eye_scale
-        left_eye.keyframe_insert(data_path="scale")
-        right_eye.keyframe_insert(data_path="scale")
-        mouth.scale = (0.075, 0.025, [0.025, 0.035, 0.045, 0.095, 0.12][beat])
-        mouth.keyframe_insert(data_path="scale")
-        left_brow.rotation_euler[1] = [0.0, 0.04, 0.08, 0.16, 0.22][beat]
-        right_brow.rotation_euler[1] = [0.0, -0.04, -0.08, -0.16, -0.22][beat]
-        left_brow.keyframe_insert(data_path="rotation_euler")
-        right_brow.keyframe_insert(data_path="rotation_euler")
-
-        phone.rotation_euler[2] = [0.0, 0.035, -0.035, 0.025, 0.0][beat]
-        phone.keyframe_insert(data_path="rotation_euler")
-        phone_screen.location.z = [0.17, 0.18, 0.16, 0.19, 0.17][beat]
-        phone_screen.keyframe_insert(data_path="location")
-
-        if shadow_parts:
-            for part in shadow_parts:
-                part.location.y = 1.9 - progress * (0.95 + 0.16 * (index - 3))
-                part.rotation_euler[2] = progress * 0.28
-                part.keyframe_insert(data_path="location")
-                part.keyframe_insert(data_path="rotation_euler")
-
-        fill.data.energy = [35, 18, 48, 10, 72][beat]
-        fill.data.keyframe_insert(data_path="energy")
-        key.data.energy = [420, 300, 460, 190, 520][beat]
-        key.data.keyframe_insert(data_path="energy")
-
-    # Blender's default interpolation is smooth Bezier; avoid legacy Action.fcurves,
-    # which was removed from the Blender 5.0 Action API.
     destination.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.render.render(animation=True)
     print("Rendered 3D PNG sequence:", destination.parent / f"{destination.stem}_frame_####.png")

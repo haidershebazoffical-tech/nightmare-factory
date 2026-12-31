@@ -49,6 +49,31 @@ def build_srt(scenes):
     return "\n".join(lines)
 
 
+def build_captions(scenes, voice_seconds, words_per_caption=4):
+    """Split each narration into short captions timed along its voice track."""
+    captions = []
+    for scene, seconds in zip(scenes, voice_seconds):
+        words = scene["narration"].split()
+        chunks = [" ".join(words[i:i + words_per_caption])
+                  for i in range(0, len(words), words_per_caption)]
+        total = sum(len(chunk) for chunk in chunks)
+        span = min(seconds, scene["end"] - scene["start"])
+        start = scene["start"]
+        for chunk in chunks:
+            end = start + span * len(chunk) / total
+            captions.append({"start": start, "end": end, "narration": chunk})
+            start = end
+    return captions
+
+
+def media_seconds(path):
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "csv=p=0", str(path)],
+        check=True, capture_output=True, text=True)
+    return float(result.stdout)
+
+
 def _font(size, bold=False):
     name = "DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf"
     for path in [
@@ -220,7 +245,6 @@ def render(language="en", output_root="output"):
     work.mkdir(parents=True, exist_ok=True)
     subtitle_path = root / "videos" / f"{language}.srt"
     subtitle_path.parent.mkdir(parents=True, exist_ok=True)
-    subtitle_path.write_text(build_srt(scenes), encoding="utf-8")
 
     soundscape = create_soundscape(work / "horror_soundscape.wav", duration=60)
     clips = []
@@ -257,13 +281,16 @@ def render(language="en", output_root="output"):
             ])
         clips.append(clip)
 
+    voice_seconds = [media_seconds(work / f"voice_{i}.mp3") for i in range(1, len(scenes) + 1)]
+    subtitle_path.write_text(build_srt(build_captions(scenes, voice_seconds)), encoding="utf-8")
+
     concat = work / "concat.txt"
     concat.write_text("".join(f"file '{p.resolve()}'\n" for p in clips), encoding="utf-8")
     final_path = root / "videos" / f"nightmare_factory_{language}.mp4"
     sub_path = str(subtitle_path.resolve()).replace("\\", "\\\\").replace(":", "\\:")
     run_command([
         "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-        "-vf", f"subtitles='{sub_path}':force_style='FontName=DejaVu Sans,FontSize=22,Outline=2,Alignment=2,MarginV=65'",
+        "-vf", f"subtitles='{sub_path}':force_style='FontName=DejaVu Sans,FontSize=13,Bold=1,Outline=1.5,Alignment=2,MarginV=55'",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
         "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", str(final_path),
     ])
