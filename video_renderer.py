@@ -261,8 +261,8 @@ def add_music(soundscape, music=Path("music.mp3"), duration=60):
     run_command([
         "ffmpeg", "-y", "-i", str(soundscape), "-stream_loop", "-1", "-i", str(music),
         "-filter_complex",
-        f"[1:a]loudnorm=I=-18:TP=-2,afade=t=out:st={duration - 2}:d=2[m];"
-        "[0:a]volume=0.7[fx];[fx][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92",
+        f"[1:a]loudnorm=I=-28:TP=-6,afade=t=out:st={duration - 2}:d=2[m];"
+        "[0:a]volume=0.5[fx];[fx][m]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.92",
         "-t", str(duration), "-ar", str(SAMPLE_RATE), "-ac", "1", str(mixed),
     ])
     return mixed
@@ -271,15 +271,16 @@ def add_music(soundscape, music=Path("music.mp3"), duration=60):
 def voice_filter(voice_file):
     """Speed up narration that would overrun its scene, then pad with silence."""
     tempo = max(1.0, media_seconds(voice_file) / (SCENE_SECONDS - 0.3))
-    return f"[2:a]atempo={tempo:.3f},aecho=0.8:0.7:55:0.16,apad,asplit=2[voice][key];"
+    return (f"[2:a]atempo={tempo:.3f},aecho=0.8:0.7:55:0.16,loudnorm=I=-14:TP=-2,aresample=44100,"
+            "apad,asplit=2[voice][key];")
 
 
 def _render_clip(frame_pattern, first_frame, voice_file, soundscape, clip, scene_index):
     start = scene_index * SCENE_SECONDS
     audio_filter = (
         voice_filter(voice_file) +
-        "[1:a]volume=0.9[ambience];"
-        "[ambience][key]sidechaincompress=threshold=0.035:ratio=4:attack=20:release=350[ducked];"
+        "[1:a]volume=0.6[ambience];"
+        "[ambience][key]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=400[ducked];"
         "[ducked][voice]amix=inputs=2:duration=first:dropout_transition=0,"
         "alimiter=limit=0.92[audio]"
     )
@@ -336,8 +337,8 @@ def render(language="en", output_root="output"):
             zoom = "scale=720:1280,zoompan=z='min(zoom+0.0007,1.08)':d=250:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s=540x960:fps=25,format=yuv420p"
             audio_filter = (
                 voice_filter(voice_file) +
-                "[1:a]volume=0.9[ambience];"
-                "[ambience][key]sidechaincompress=threshold=0.035:ratio=4:attack=20:release=350[ducked];"
+                "[1:a]volume=0.6[ambience];"
+                "[ambience][key]sidechaincompress=threshold=0.02:ratio=8:attack=15:release=400[ducked];"
                 "[ducked][voice]amix=inputs=2:duration=first:dropout_transition=0,"
                 "alimiter=limit=0.92[audio]"
             )
