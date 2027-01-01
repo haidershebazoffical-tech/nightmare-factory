@@ -1,5 +1,8 @@
 import json
+import os
 from pathlib import Path
+
+from stories import STORIES
 
 LANGUAGES = {
     "en": {
@@ -73,11 +76,24 @@ LANGUAGES = {
 }
 
 
+def story_name():
+    return os.environ.get("STORY") or "daniel"
+
+
+def story_languages():
+    return list(LANGUAGES if story_name() == "daniel" else STORIES[story_name()])
+
+
 def generate_story(language):
-    if language not in LANGUAGES:
+    if language not in story_languages():
         raise ValueError("Unsupported language: " + language)
 
-    story = LANGUAGES[language]
+    if story_name() == "daniel":
+        story = LANGUAGES[language]
+    else:
+        title, lines = STORIES[story_name()][language]
+        story = {"title": title,
+                 "scenes": [(line, f"Blocky 3D horror shot: {story_name()}") for line in lines]}
     result = {
         "title": story["title"],
         "language": language,

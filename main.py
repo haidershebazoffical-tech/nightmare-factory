@@ -6,7 +6,7 @@ from pathlib import Path
 from character_generator import CHARACTERS, create_character_prompt
 from image_prompt_generator import generate_image_prompts
 from scene_generator import generate_scenes
-from story_engine import LANGUAGES, generate_story
+from story_engine import generate_story, story_languages
 
 OUTPUT_DIR = Path("output")
 
@@ -28,7 +28,7 @@ def run():
             },
         )
 
-    for language in LANGUAGES:
+    for language in story_languages():
         story = generate_story(language)
         scenes = generate_scenes(language)
         image_prompts = generate_image_prompts(language)
