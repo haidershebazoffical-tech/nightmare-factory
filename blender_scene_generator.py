@@ -307,9 +307,10 @@ def build_scene(index, destination, frame_count=24):
 
     engines = bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items.keys()
     scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "BLENDER_EEVEE"
-    scene.eevee.taa_render_samples = 4
+    scene.eevee.taa_render_samples = 2
     scene.render.resolution_x = WIDTH
     scene.render.resolution_y = HEIGHT
+    scene.render.resolution_percentage = 75  # keeps each CI job under 20 minutes
     scene.render.fps = FPS
     scene.frame_start = 1
     scene.frame_end = frame_count
