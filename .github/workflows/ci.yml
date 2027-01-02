@@ -117,3 +117,11 @@ jobs:
             output/videos/*.srt
           if-no-files-found: error
           retention-days: 7
+      - name: Controllo automatico del video
+        run: python check_video.py output/videos/nightmare_factory_${{ matrix.language }}.mp4
+      - name: Invio a Buffer
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_MODE: ${{ vars.BUFFER_MODE }}
+        run: python publish.py --language ${{ matrix.language }}
+
