@@ -81,20 +81,23 @@ def story_name():
 
 
 def story_languages():
-    return list(LANGUAGES if story_name() == "daniel" else STORIES[story_name()])
+    return list(LANGUAGES if os.environ.get("AUTO_STORY_DATE") or story_name() == "daniel" else STORIES[story_name()])
 
 
 def generate_story(language):
     if language not in story_languages():
         raise ValueError("Unsupported language: " + language)
 
-    if story_name() == "daniel":
+    if os.environ.get("AUTO_STORY_DATE") and Path("output/daily_story.json").exists():
+        data = json.loads(Path("output/daily_story.json").read_text(encoding="utf-8"))[language]
+        story = {"title": data["title"], "scenes": [(s["narration"], s["visual"]) for s in data["scenes"]]}
+    elif story_name() == "daniel":
         story = LANGUAGES[language]
     else:
         title, lines = STORIES[story_name()][language]
         story = {"title": title,
                  "scenes": [(line, f"Blocky 3D horror shot: {story_name()}") for line in lines]}
-    if os.environ.get("AUTO_STORY_DATE"):
+    if os.environ.get("AUTO_STORY_DATE") and not Path("output/daily_story.json").exists() and language != "en":
         from auto_story import daily_story
         story = daily_story(language, os.environ["AUTO_STORY_DATE"])
     result = {
