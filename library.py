@@ -1,5 +1,7 @@
 """Reusable places, monsters, objects and actions. A story is just a SPEC entry."""
 import math
+import hashlib
+import os
 import random
 
 import bpy
@@ -304,12 +306,21 @@ def annegato(g):
 def build(g, story, index, destination, frame_count):
     """Shots: 0 arrive, 1 object moves, 2 inspect, 3 monster appears, 4 escape, 5 jump scare."""
     spec = SPECS[story]
+    # Stable across parallel scene jobs and languages.
+    day = os.environ.get("AUTO_STORY_DATE", "")
+    seed = int.from_bytes(hashlib.sha256((day + ":" + story).encode()).digest()[:8], "big")
+    variation = random.Random(seed)
+    camera_offset = variation.uniform(-0.65, 0.65) if day else 0.0
+    camera_speed = variation.uniform(0.75, 1.25) if day else 1.0
+    motion_phase = variation.uniform(0, math.tau) if day else 0.0
+    shirt = tuple(max(0.01, min(0.8, c * variation.uniform(0.75, 1.3)))
+                  for c in spec["shirt"]) if day else spec["shirt"]
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     m, ease, mix = g.material, g.ease, g.mix
     dark = m("hair", (0.025, 0.012, 0.006))
     hero = g.character("hero", (0, 0, 0), (
-        m("skin", (0.80, 0.48, 0.20)), m("shirt", spec["shirt"]),
+        m("skin", (0.80, 0.48, 0.20)), m("shirt", shirt),
         m("pants", (0.03, 0.04, 0.07)), dark, m("white", (0.9, 0.9, 0.9), emission=0.5)))
     root, neck, body = hero["root"], hero["neck"], hero["body"]
     legs = [child for child in root.children if child.type == "MESH"]
@@ -406,12 +417,14 @@ def build(g, story, index, destination, frame_count):
                 alarm.location, alarm.data.energy, shake = (0.9, -4.8, face + 0.8), 130, 0.08
 
         for n, leg in enumerate(legs):
-            swing = walk * math.sin(s * 9 + n * math.pi)
+            swing = walk * math.sin(s * 9 * camera_speed + motion_phase + n * math.pi)
             leg.rotation_euler[0] = 0.6 * swing
             leg.location = (-0.23 if n == 0 else 0.23, 0.25 * swing, 0.45 + 0.12 * max(0, swing))
         animate_item(amount, s)
         animate_ghost(s)
-        camera.location = eye + Vector((shake * math.sin(s * 17), 0, shake * math.cos(s * 26)))
+        camera.location = eye + Vector((camera_offset * math.sin(math.pi * p) +
+                                        shake * math.sin(s * 17), 0,
+                                        shake * math.cos(s * 26)))
         camera.rotation_euler = (look - camera.location).to_track_quat("-Z", "Y").to_euler()
         camera_data.lens = lens
         camera_data.keyframe_insert("lens", frame=frame)
