@@ -1,4 +1,4 @@
-"""Write a new story with a free local model (Ollama).
+Write a new story with a free local model (Ollama).
 
   python ai_story.py            create daily_story.json for the place in $STORY
   python ai_story.py --apply    use that file instead of the handwritten story
