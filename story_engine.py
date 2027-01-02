@@ -94,6 +94,9 @@ def generate_story(language):
         title, lines = STORIES[story_name()][language]
         story = {"title": title,
                  "scenes": [(line, f"Blocky 3D horror shot: {story_name()}") for line in lines]}
+    if os.environ.get("AUTO_STORY_DATE"):
+        from auto_story import daily_story
+        story = daily_story(language, os.environ["AUTO_STORY_DATE"])
     result = {
         "title": story["title"],
         "language": language,
