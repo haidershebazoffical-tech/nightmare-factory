@@ -5,6 +5,8 @@ concurrency:
   cancel-in-progress: false
 
 on:
+  schedule:
+    - cron: '0 6 * * *'
   push:
     branches: [main]
   pull_request:
@@ -30,9 +32,28 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
 
-  render-3d-scenes:
-    if: github.event_name == 'workflow_dispatch'
+  daily-plan:
     needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.plan.outputs.day }}
+      story: ${{ steps.plan.outputs.story }}
+    steps:
+      - id: plan
+        env:
+          REQUESTED_STORY: ${{ inputs.story }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "schedule" ]; then
+            echo "story=corridoio" >> "$GITHUB_OUTPUT"
+          else
+            echo "story=$REQUESTED_STORY" >> "$GITHUB_OUTPUT"
+          fi
+
+  render-3d-scenes:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'schedule'
+    needs: daily-plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -40,7 +61,8 @@ jobs:
       matrix:
         scene: [1, 2, 3, 4, 5, 6]
     env:
-      STORY: ${{ inputs.story }}
+      STORY: ${{ needs.daily-plan.outputs.story }}
+      AUTO_STORY_DATE: ${{ github.event_name == 'schedule' && needs.daily-plan.outputs.day || '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install Blender
@@ -59,7 +81,7 @@ jobs:
           retention-days: 1
 
   assemble-videos:
-    needs: render-3d-scenes
+    needs: [render-3d-scenes, daily-plan]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -67,7 +89,8 @@ jobs:
       matrix:
         language: [it, de, hi]
     env:
-      STORY: ${{ inputs.story }}
+      STORY: ${{ needs.daily-plan.outputs.story }}
+      AUTO_STORY_DATE: ${{ github.event_name == 'schedule' && needs.daily-plan.outputs.day || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -87,7 +110,7 @@ jobs:
       - run: python video_renderer.py --language ${{ matrix.language }}
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.story }}-${{ matrix.language }}
+          name: ${{ needs.daily-plan.outputs.story }}-${{ matrix.language }}
           path: |
             output/videos/*.mp4
             output/videos/*.srt
