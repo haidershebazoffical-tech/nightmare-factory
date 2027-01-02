@@ -27,7 +27,7 @@ def validate(data):
 
 def generate(day):
     prompt = """Write an original short supernatural horror story in six sequential scenes.
-Setting: a blocky 3D horror corridor, suitable for a simple existing renderer.
+Choose a distinct setting for each story, such as a forest, school, abandoned station, apartment or museum. Describe concrete visible actions, objects and camera framing for each scene. Do not reuse the same corridor plot.
 Use one protagonist, a clear hook, escalating tension and a twist. No gore.
 Return JSON with keys en,it,de,hi. Each value has title and scenes (six objects
 with narration and visual). Translate the SAME story into natural English,
@@ -35,7 +35,7 @@ Italian, German and Hindi. Visual descriptions must be in English and identical
 across languages. Keep each narration concise. Story seed date: """ + day
     body = json.dumps({"model": os.environ.get("STORY_MODEL", "qwen2.5:3b"),
         "prompt": prompt, "stream": False, "format": "json",
-        "options": {"temperature": 0.8, "num_predict": 3500}}).encode()
+        "options": {"temperature": 0.9, "num_predict": 3500}}).encode()
     req = urllib.request.Request("http://127.0.0.1:11434/api/generate", data=body,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as response:
