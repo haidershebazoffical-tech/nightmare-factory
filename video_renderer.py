@@ -330,6 +330,8 @@ def render(language="en", output_root="output"):
         clip = work / f"clip_{index + 1}.mp4"
 
         asyncio.run(create_voice(scene["narration"], VOICE_MAP[language], voice_file))
+        if not first_3d_frame.exists() and os.environ.get("REQUIRE_3D") == "1":
+            raise FileNotFoundError(f"Missing 3D frames for scene {index + 1}; refusing static fallback")
         if first_3d_frame.exists():
             _render_clip(frame_pattern, first_3d_frame, voice_file, soundscape, clip, index)
             for rendered_frame in work.glob(f"scene_{index + 1}_frame_*.png"):
