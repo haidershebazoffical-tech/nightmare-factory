@@ -121,6 +121,7 @@ jobs:
       matrix:
         language: [it, de, hi]
     env:
+      REQUIRE_3D: "1"
       STORY: ${{ needs.daily-plan.outputs.story }}
       AUTO_STORY_DATE: ${{ (github.event_name == 'schedule' || github.event_name == 'push') && needs.daily-plan.outputs.day || '' }}
     steps:
