@@ -21,8 +21,15 @@ PLOTS = [
 }
 ]
 
+ENGLISH = [
+("The Door That Knocked", ["Elia woke in a corridor full of identical doors.", "Three knocks came from a door. Elia slowly approached.", "He opened it. Inside stood a chair beneath a lamp.", "The chair moved by itself. The knocking resumed behind him.", "Elia turned. Every door was open and someone was staring at him.", "The knocking came from inside his chest. Now he was the door."]),
+("The Last Light", ["Elia walked through a corridor of identical doors.", "A lamp went out. Then the next, closer each time.", "He opened a door and found a chair in red light.", "A motionless figure sat on the chair. The lamp flickered.", "Elia closed the door. Only one light remained in the corridor.", "When it went out, a voice said: now it is your turn to light the room."]),
+("The Reflection in the Corridor", ["Elia found himself in a windowless corridor before six doors.", "He heard his own footsteps from a room, though he stood still.", "He opened the door. A figure identical to him sat under a lamp.", "The figure stood only when Elia closed his eyes.", "Elia ran, but his double was already waiting at every door.", "The double smiled. Now Elia had to copy his movements."])
+]
+
 def daily_story(language, day):
     stamp = date.fromisoformat(day)
     rng = random.Random(stamp.toordinal())
-    title, lines = PLOTS[rng.randrange(len(PLOTS))][language]
+    index = rng.randrange(len(PLOTS))
+    title, lines = ENGLISH[index] if language == "en" else PLOTS[index][language]
     return {"title": title, "scenes": [(line, "Blocky 3D horror corridor: " + line) for line in lines]}
