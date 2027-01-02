@@ -46,7 +46,9 @@ jobs:
         run: |
           echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "push" ]; then
-            echo "story=corridoio" >> "$GITHUB_OUTPUT"
+            day_index=$(( $(date -u +%s) / 86400 ))
+            settings=(ospedale cantina supermercato lago scuola bosco corridoio)
+            echo "story=${settings[$((day_index % ${#settings[@]}))]}" >> "$GITHUB_OUTPUT"
           else
             echo "story=$REQUESTED_STORY" >> "$GITHUB_OUTPUT"
           fi
@@ -69,6 +71,8 @@ jobs:
         if: (github.event_name == 'schedule' || github.event_name == 'push')
         env:
           AUTO_STORY_DATE: ${{ steps.plan.outputs.day }}
+          STORY: ${{ steps.plan.outputs.story }}
+          REQUIRE_ORIGINAL_STORY: "1"
         run: python ai_story.py
       - uses: actions/upload-artifact@v4
         if: (github.event_name == 'schedule' || github.event_name == 'push')
@@ -119,7 +123,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [it, de, hi]
+        language: [en, it, de, hi]
     env:
       REQUIRE_3D: "1"
       STORY: ${{ needs.daily-plan.outputs.story }}
