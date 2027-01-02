@@ -33,6 +33,16 @@ Return JSON with keys en,it,de,hi. Each value has title and scenes (six objects
 with narration and visual). Translate the SAME story into natural English,
 Italian, German and Hindi. Visual descriptions must be in English and identical
 across languages. Keep each narration concise. Story seed date: """ + day
+    setting = os.environ.get("STORY", "")
+    if setting:
+        prompt += ("\nThe rendered setting is " + setting +
+                   ". Set all six scenes in this location. Use only its available props: "
+                   "ospedale: hospital beds and chair; cantina: cellar and doll; "
+                   "supermercato: supermarket and shopping cart; lago: lake dock and boat; "
+                   "scuola: classroom and board; bosco: forest and friend; "
+                   "corridoio: corridor and doors. Follow this sequence: arrival, "
+                   "object moves, inspection, monster appears, escape, jump scare. "
+                   "Keep the narration consistent with these visible events.")
     body = json.dumps({"model": os.environ.get("STORY_MODEL", "qwen2.5:3b"),
         "prompt": prompt, "stream": False, "format": "json",
         "options": {"temperature": 0.9, "num_predict": 3500}}).encode()
