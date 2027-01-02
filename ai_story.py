@@ -57,6 +57,8 @@ def main():
         print("Local AI story generated and validated")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         print("Local AI unavailable or invalid; using offline fallback:", exc)
+        if os.environ.get("REQUIRE_ORIGINAL_STORY") == "1":
+            raise RuntimeError("Original AI story unavailable; refusing repeated fallback") from exc
         data = fallback(day)
     PATH.parent.mkdir(parents=True, exist_ok=True)
     PATH.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
