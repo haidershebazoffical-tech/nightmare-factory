@@ -44,15 +44,10 @@ across languages. Keep each narration concise. Story seed date: """ + day
 
 def fallback(day):
     data = {}
-    for lang in ("it", "de", "hi"):
+    for lang in LANGS:
         s = daily_story(lang, day)
         data[lang] = {"title": s["title"], "scenes": [
             {"narration": line, "visual": visual} for line, visual in s["scenes"]]}
-    # English fallback is the existing Daniel story, not a translation.
-    from story_engine import LANGUAGES
-    s = LANGUAGES["en"]
-    data["en"] = {"title": s["title"], "scenes": [
-        {"narration": line, "visual": visual} for line, visual in s["scenes"]]}
     return validate(data)
 
 def main():
