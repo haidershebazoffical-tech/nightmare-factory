@@ -45,7 +45,7 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-          if [ "$EVENT" = "schedule" ]; then
+          if [ "$EVENT" = "schedule" ] || [ "$EVENT" = "push" ]; then
             echo "story=corridoio" >> "$GITHUB_OUTPUT"
           else
             echo "story=$REQUESTED_STORY" >> "$GITHUB_OUTPUT"
