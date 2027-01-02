@@ -97,7 +97,7 @@ def generate_story(language):
         title, lines = STORIES[story_name()][language]
         story = {"title": title,
                  "scenes": [(line, f"Blocky 3D horror shot: {story_name()}") for line in lines]}
-    if os.environ.get("AUTO_STORY_DATE") and not Path("output/daily_story.json").exists() and language != "en":
+    if os.environ.get("AUTO_STORY_DATE") and not Path("output/daily_story.json").exists():
         from auto_story import daily_story
         story = daily_story(language, os.environ["AUTO_STORY_DATE"])
     result = {
